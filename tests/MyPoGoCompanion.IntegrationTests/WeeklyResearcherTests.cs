@@ -82,7 +82,7 @@ public sealed class WeeklyResearcherTests(PostgresFixture postgres)
             Assert.Equal(AiPurpose.Researcher, request.Purpose);
             var json = request.Input switch
             {
-                "events/raid-day" => """[{"start":"2026-11-29T14:00","kind":"RaidDay","name":"Raid Day","encounters":[{"formId":"kyogre","shiny":true}]}]""",
+                "events/raid-day" => """{"start":"2026-11-29T14:00","kind":"RaidDay","name":"Raid Day","encounters":[{"formId":"kyogre","shiny":true}]}""",
                 "Raids" => """[{"start":"2026-11-29T14:00","kind":"FiveStar","formId":"kyogre","shiny":false}]""",
                 "MaxBattles" => """[{"start":"2026-11-29T14:00","stars":5,"formId":"kyogre"}]""",
                 "Eggs" => """[{"kind":"TenKm","formId":"kyogre","rarity":1}]""",

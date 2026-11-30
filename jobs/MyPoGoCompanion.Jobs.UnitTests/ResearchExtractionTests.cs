@@ -15,8 +15,8 @@ public sealed class ResearchExtractionTests
     [InlineData(ResearchTopic.Eggs, """[{"formId":"unknown","kind":"TenKm"}]""")]
     [InlineData(ResearchTopic.FieldResearch, """[{"name":"Win a raid","encounters":[]}]""")]
     [InlineData(ResearchTopic.Events, "not json")]
-    [InlineData(ResearchTopic.Events, "[null]")]
-    [InlineData(ResearchTopic.Events, "null")]
+    [InlineData(ResearchTopic.Eggs, "[null]")]
+    [InlineData(ResearchTopic.Eggs, "null")]
     public void RejectsInvalidFacts(ResearchTopic topic, string response) =>
         Assert.Throws<ResearchValidationException>(() => ResearchExtraction.Parse(topic, response, _source, _forms).ToArray());
 
@@ -25,8 +25,8 @@ public sealed class ResearchExtractionTests
     {
         var forms = new HashSet<string>(StringComparer.Ordinal) { "deoxys", "deoxys_attack" };
         const string eventResponse = """
-            [{"kind":"RaidHour","name":"Deoxys Raid Hour","start":"2026-11-25T18:00","encounters":[
-                {"formId":"deoxys_normal","shiny":true},{"formId":"deoxys_attack","shiny":false}]}]
+            {"kind":"RaidHour","name":"Deoxys Raid Hour","start":"2026-11-25T18:00","encounters":[
+                {"formId":"deoxys_normal","shiny":true},{"formId":"deoxys_attack","shiny":false}]}
             """;
         var entry = Assert.Single(ResearchExtraction.Parse(ResearchTopic.Events, eventResponse, _source, forms));
         Assert.Equal([new Encounter("deoxys", true), new Encounter("deoxys_attack", false)], entry.Fact.Encounters);
@@ -34,6 +34,15 @@ public sealed class ResearchExtractionTests
         const string raidResponse = """[{"start":"2026-11-25T18:00","formId":"deoxys_normal","kind":"FiveStar"}]""";
         var raid = Assert.Single(ResearchExtraction.Parse(ResearchTopic.Raids, raidResponse, _source, forms));
         Assert.Equal("raid/deoxys/FiveStar/False/2026-11-25", raid.Key);
+    }
+
+    [Fact]
+    public void EventPageAcceptsOneObjectOrNull()
+    {
+        var error = Assert.Throws<ResearchValidationException>(() => ResearchExtraction.Parse(ResearchTopic.Events,
+            "[{},{ }]", _source, _forms).ToArray());
+        Assert.Contains("one JSON object", error.Message, StringComparison.Ordinal);
+        Assert.Empty(ResearchExtraction.Parse(ResearchTopic.Events, "null", _source, _forms));
     }
 
     [Theory]
