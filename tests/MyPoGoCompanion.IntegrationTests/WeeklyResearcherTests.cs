@@ -82,7 +82,7 @@ public sealed class WeeklyResearcherTests(PostgresFixture postgres)
             Assert.Equal(AiPurpose.Researcher, request.Purpose);
             var json = request.Input switch
             {
-                "events/raid-day" => """[{"start":"2026-11-29T14:00","kind":"RaidDay","name":"Raid Day","encounters":[{"formId":"kyogre","shiny":true}]}]""",
+                "events/raid-day" => """{"start":"2026-11-29T14:00","kind":"RaidDay","name":"Raid Day","encounters":[{"formId":"kyogre","shiny":true}]}""",
                 "Raids" => """[{"start":"2026-11-29T14:00","kind":"FiveStar","formId":"kyogre","shiny":false}]""",
                 "MaxBattles" => """[{"start":"2026-11-29T14:00","stars":5,"formId":"kyogre"}]""",
                 "Eggs" => """[{"kind":"TenKm","formId":"kyogre","rarity":1}]""",
@@ -98,7 +98,8 @@ public sealed class WeeklyResearcherTests(PostgresFixture postgres)
             {
                 json = json.Replace("kyogre", "unknown", StringComparison.Ordinal);
             }
-            return Task.FromResult(new AiResult(json, "replay", 0, 0, 0, false));
+            var body = request.Input == "events/raid-day" ? $$"""{"event":{{json}}}""" : $$"""{"entries":{{json}}}""";
+            return Task.FromResult(new AiResult(body, "replay", 0, 0, 0, false));
         }
     }
 }

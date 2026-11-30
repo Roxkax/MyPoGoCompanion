@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using MyPoGoCompanion.Ai;
 using MyPoGoCompanion.Data;
+using MyPoGoCompanion.Data.GameData;
 using MyPoGoCompanion.Data.Operations;
 using MyPoGoCompanion.Jobs.DailyImport;
 using MyPoGoCompanion.Jobs.Research;
@@ -17,6 +18,7 @@ public sealed class WeeklyResearcherTests
     [InlineData("incomplete", 1)]
     [InlineData("unconfigured", 1)]
     [InlineData("duplicate", 1)]
+    [InlineData("corrected", 0)]
     public async Task RecordsTheOutcomeAndRecoversInterruptedRuns(string response, int expectedExit)
     {
         var ct = TestContext.Current.CancellationToken;
@@ -25,6 +27,7 @@ public sealed class WeeklyResearcherTests
         await using var db = new AppDbContext(options);
         var interrupted = new JobRun { Job = JobKind.AiResearcher, Status = JobStatus.Running };
         db.Add(interrupted);
+        db.Add(new Form { Id = "deoxys", NameEn = "Deoxys", Type1Id = "psychic" });
         db.Add(new AiUsage { Model = "test", JobRunId = interrupted.Id, CostUsd = 0.01m, Purpose = AiPurpose.Researcher });
         await db.SaveChangesAsync(ct);
         var fixture = new Fixture(response);
@@ -42,10 +45,26 @@ public sealed class WeeklyResearcherTests
         {
             Assert.Contains("budget", current.Error, StringComparison.Ordinal);
         }
+
+        if (response is "corrected" or "duplicate" or "incomplete")
+        {
+            Assert.Equal(2, fixture.Requests.Count);
+            Assert.Equal(fixture.Requests[0].Input, fixture.Requests[1].Input);
+            Assert.Equal(current.Id, fixture.Requests[1].JobRunId);
+            Assert.Contains("Previous validation failed", fixture.Requests[1].Instructions, StringComparison.Ordinal);
+        }
+
+        if (response == "duplicate")
+        {
+            Assert.Contains("Events /events/raid-day/", current.Error, StringComparison.Ordinal);
+            Assert.Contains("one JSON object", current.Error, StringComparison.Ordinal);
+        }
     }
 
     private sealed class Fixture(string response) : IResearchSource, IAiClient, IRunLock, IAsyncDisposable
     {
+        public List<AiRequest> Requests { get; } = [];
+
         public Task<IAsyncDisposable?> TryAcquireAsync(CancellationToken cancellationToken) => Task.FromResult<IAsyncDisposable?>(this);
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
@@ -60,12 +79,14 @@ public sealed class WeeklyResearcherTests
 
         public Task<AiResult> GenerateAsync(AiRequest request, CancellationToken cancellationToken = default)
         {
+            Requests.Add(request);
             const string fact = """{"kind":"RaidDay","name":"Raid day","start":"2026-12-01T10:00"}""";
             return response switch
             {
                 "budget" => throw new AiBudgetExceededException(DateTimeOffset.UtcNow.AddDays(1)),
                 "unconfigured" => throw new AiUnavailableException(),
-                _ => Task.FromResult(new AiResult(response == "duplicate" ? $"[{fact},{fact}]" : $"[{fact}]",
+                "corrected" when Requests.Count == 1 => Task.FromResult(new AiResult($$"""{"event":[{{fact}},{{fact}}]}""", "test", 0, 0, 0, false)),
+                _ => Task.FromResult(new AiResult(response == "duplicate" ? $$"""{"event":[{{fact}},{{fact}}]}""" : $$"""{"event":{{fact}}}""",
                     "test", 0, 0, 0, response == "incomplete")),
             };
         }

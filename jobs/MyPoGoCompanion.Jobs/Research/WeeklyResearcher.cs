@@ -33,13 +33,24 @@ internal sealed partial class WeeklyResearcher(AppDbContext db, IAiClient ai, IR
 
         db.JobRuns.Add(run);
         await db.SaveChangesAsync(token);
+        var stage = "loading the Pokedex";
         try
         {
             var forms = await db.Forms.Select(f => f.Id).ToHashSetAsync(token);
+            if (forms.Count == 0)
+            {
+                throw new ResearchValidationException("The Pokedex has no forms to validate research against.");
+            }
+
+            var formIds = forms.Order(StringComparer.Ordinal).ToArray();
+            var formCatalog = string.Join(", ", formIds);
             var observations = new Dictionary<(ResearchTopic, string), Observation>();
             foreach (var topic in Enum.GetValues<ResearchTopic>())
             {
+                stage = $"discovering {topic} sources";
                 var results = await source.SearchAsync(topic, cancellationToken: token);
+                var instructions = ResearchExtraction.Instructions(topic, formCatalog);
+                var schema = ResearchExtraction.OutputSchema(topic, formIds);
                 foreach (var result in results)
                 {
                     // Event details carry schedules. The index repeats those events.
@@ -48,25 +59,35 @@ internal sealed partial class WeeklyResearcher(AppDbContext db, IAiClient ai, IR
                         continue;
                     }
 
+                    stage = $"reading {topic} {result.Url.AbsolutePath}";
                     var page = await source.FetchAsync(result.Url, token);
                     var input = await ResearchExtraction.PageTextAsync(page, token);
-                    var reply = await ai.GenerateAsync(new(AiPurpose.Researcher, AiComplexity.Standard,
-                        ResearchExtraction.Instructions(topic), input, MaxOutputTokens: 12000, JobRunId: run.Id), token);
-                    if (reply.Incomplete)
+                    stage = $"extracting {topic} {page.Url.AbsolutePath}";
+                    var request = new AiRequest(AiPurpose.Researcher, AiComplexity.Standard, instructions, input,
+                        MaxOutputTokens: 12000, JobRunId: run.Id, OutputSchema: schema);
+                    Dictionary<string, ResearchFact> facts;
+                    try
                     {
-                        throw new InvalidDataException("Incomplete research response.");
+                        facts = await ExtractAsync(topic, request, page.Url, forms, token);
+                    }
+                    catch (ResearchValidationException error)
+                    {
+                        // Give the page one correction attempt through the same budget and validator.
+                        var correction = request with { Instructions = instructions + " Previous validation failed. " + error.Message };
+                        facts = await ExtractAsync(topic, correction, page.Url, forms, token);
                     }
 
-                    foreach (var (key, fact) in ResearchExtraction.Parse(topic, reply.Text, page.Url, forms))
+                    foreach (var (key, fact) in facts)
                     {
-                        if (!observations.TryAdd((topic, key), new(topic, key, fact, page.Url, page.RetrievedAt)))
-                        {
-                            throw new InvalidDataException("Duplicate research entry.");
-                        }
+                        var id = (topic, key);
+                        observations[id] = observations.TryGetValue(id, out var earlier)
+                            ? earlier with { Fact = ResearchExtraction.Combine(topic, earlier.Fact, fact) }
+                            : new Observation(topic, key, fact, page.Url, page.RetrievedAt);
                     }
                 }
             }
 
+            stage = "publishing the research";
             // A concurrent admin edit causes a serialization failure instead of losing the correction.
             await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
             var publication = new ResearchPublication(db);
@@ -99,13 +120,33 @@ internal sealed partial class WeeklyResearcher(AppDbContext db, IAiClient ai, IR
                 AiUnavailableException => "AI provider is not configured.",
                 AiBudgetExceededException => "Monthly AI budget reached.",
                 OperationCanceledException => "Run interrupted.",
-                _ => $"Research failed ({error.GetType().Name}).",
+                ResearchValidationException invalid => $"Research failed while {stage}. {invalid.Message}",
+                AiProviderException { StatusCode: { } status } => $"Research failed while {stage}. OpenAI returned HTTP {(int)status}.",
+                _ => $"Research failed while {stage} ({error.GetType().Name}).",
             };
             failed.Summary = await SummaryAsync(run.Id, new(db), CancellationToken.None);
             await db.SaveChangesAsync(CancellationToken.None);
             LogFailed(logger, run.Id, failed.Error);
             return 1;
         }
+    }
+
+    private async Task<Dictionary<string, ResearchFact>> ExtractAsync(ResearchTopic topic, AiRequest request,
+        Uri sourceUrl, IReadOnlySet<string> forms, CancellationToken token)
+    {
+        var reply = await ai.GenerateAsync(request, token);
+        if (reply.Incomplete)
+        {
+            throw new ResearchValidationException("The response was incomplete. Keep the JSON compact and include only required source facts.");
+        }
+
+        var facts = new Dictionary<string, ResearchFact>(StringComparer.Ordinal);
+        foreach (var (key, fact) in ResearchExtraction.Parse(topic, reply.Text, sourceUrl, forms))
+        {
+            facts[key] = facts.TryGetValue(key, out var earlier) ? ResearchExtraction.Combine(topic, earlier, fact) : fact;
+        }
+
+        return facts;
     }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Weekly researcher {Run} failed: {Reason}")]

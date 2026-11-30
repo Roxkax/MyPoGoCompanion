@@ -2,7 +2,9 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.Extensions.Options;
+using MyPoGoCompanion.Data.Operations;
 
 namespace MyPoGoCompanion.Ai;
 
@@ -17,6 +19,11 @@ internal sealed record ProviderResult(string Text, int InputTokens, int CachedIn
 
 internal sealed class OpenAiProvider(HttpClient http, IOptions<AiOptions> options) : IAiProvider
 {
+    private static readonly JsonSerializerOptions _requestJson = new(JsonSerializerDefaults.Web)
+    {
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    };
+
     public bool IsConfigured => !string.IsNullOrWhiteSpace(options.Value.OpenAiApiKey);
 
     public async Task<ProviderResult> GenerateAsync(AiModel model, AiRequest request, CancellationToken cancellationToken)
@@ -31,14 +38,19 @@ internal sealed class OpenAiProvider(HttpClient http, IOptions<AiOptions> option
             max_output_tokens = request.MaxOutputTokens,
             store = false,
             service_tier = "default",
-        });
+            // A weekly run extracts many source pages inside a single job timeout.
+            reasoning = request.Purpose == AiPurpose.Researcher ? new { effort = "low" } : null,
+            text = request.OutputSchema is { } schema
+                ? new { format = new { type = "json_schema", name = "structured_response", strict = true, schema } }
+                : null,
+        }, options: _requestJson);
         using var response = await http.SendAsync(message, cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
             var rejected = response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized
                 or HttpStatusCode.Forbidden or HttpStatusCode.NotFound or HttpStatusCode.RequestEntityTooLarge
                 or HttpStatusCode.UnprocessableContent or HttpStatusCode.TooManyRequests;
-            throw new AiProviderException($"OpenAI returned HTTP {(int)response.StatusCode}.", rejected);
+            throw new AiProviderException($"OpenAI returned HTTP {(int)response.StatusCode}.", rejected, statusCode: response.StatusCode);
         }
 
         try
