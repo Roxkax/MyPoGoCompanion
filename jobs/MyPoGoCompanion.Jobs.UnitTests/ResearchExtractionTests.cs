@@ -81,6 +81,35 @@ public sealed class ResearchExtractionTests
     }
 
     [Theory]
+    [InlineData(ResearchTopic.Raids)]
+    [InlineData(ResearchTopic.MaxBattles)]
+    public void CombinesRepeatedRotationsWithOneKnownEndAndRejectsConflictingTimes(ResearchTopic topic)
+    {
+        var start = new DateTime(2026, 12, 1, 10, 0, 0);
+        var end = start.AddDays(7);
+        var first = new ResearchFact { Start = start, FormId = "kyogre" };
+        var repeated = first with { End = end, Shiny = true };
+
+        Assert.Equal(repeated, ResearchExtraction.Combine(topic, first, repeated));
+        Assert.Equal(repeated, ResearchExtraction.Combine(topic, repeated, repeated));
+        Assert.Throws<ResearchValidationException>(() => ResearchExtraction.Combine(topic, repeated, repeated with { End = end.AddDays(1) }));
+    }
+
+    [Fact]
+    public void CombinesRepeatedEggEntriesAndResearchRewards()
+    {
+        var egg = new ResearchFact { FormId = "kyogre", Kind = "TenKm" };
+        var repeated = egg with { Rarity = 1, Shiny = true };
+        Assert.Equal(repeated, ResearchExtraction.Combine(ResearchTopic.Eggs, egg, repeated));
+        Assert.Throws<ResearchValidationException>(() => ResearchExtraction.Combine(ResearchTopic.Eggs, repeated, repeated with { Rarity = 2 }));
+
+        var task = new ResearchFact { Name = "Win a raid", Encounters = [new("deoxys", false)] };
+        var extra = task with { Encounters = [new("kyogre", true), new("deoxys", true)] };
+        Assert.Equal([new Encounter("deoxys", true), new Encounter("kyogre", true)],
+            ResearchExtraction.Combine(ResearchTopic.FieldResearch, task, extra).Encounters);
+    }
+
+    [Theory]
     [InlineData("espeon_sun_scarf", "espeon")]
     [InlineData("umbreon_moon_scarf", "umbreon")]
     public void ResolvesKnownCostumeAliases_AndPrefersAnExactCatalogMatch(string alias, string formId)

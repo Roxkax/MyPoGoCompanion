@@ -221,8 +221,7 @@ internal static class ResearchExtraction
             var fact = item with
             {
                 FormId = item.FormId is { } form ? CanonicalFormId(form, forms) : null,
-                Encounters = [.. item.Encounters.GroupBy(e => CanonicalFormId(e.FormId, forms), StringComparer.Ordinal)
-                    .OrderBy(group => group.Key, StringComparer.Ordinal).Select(group => new Encounter(group.Key, group.Any(e => e.Shiny)))],
+                Encounters = CombineEncounters(item.Encounters.Select(e => e with { FormId = CanonicalFormId(e.FormId, forms) })),
             };
             if (fact.Encounters.Any(e => !forms.Contains(e.FormId)) || fact.FormId is { } boss && !forms.Contains(boss))
             {
@@ -255,6 +254,21 @@ internal static class ResearchExtraction
             yield return (key, fact);
         }
     }
+
+    internal static ResearchFact Combine(ResearchTopic topic, ResearchFact first, ResearchFact repeated) => topic switch
+    {
+        ResearchTopic.Raids or ResearchTopic.MaxBattles when first.Start == repeated.Start && first.Zone == repeated.Zone
+            && first.Stars == repeated.Stars && (first.End is null || repeated.End is null || first.End == repeated.End)
+            => first with { End = first.End ?? repeated.End, Shiny = first.Shiny || repeated.Shiny },
+        ResearchTopic.Eggs when first.Rarity is null || repeated.Rarity is null || first.Rarity == repeated.Rarity
+            => first with { Rarity = first.Rarity ?? repeated.Rarity, Shiny = first.Shiny || repeated.Shiny },
+        ResearchTopic.FieldResearch => first with { Encounters = CombineEncounters(first.Encounters.Concat(repeated.Encounters)) },
+        _ => throw new ResearchValidationException("Repeated entries have conflicting details. Return each distinct entry once with the confirmed source details."),
+    };
+
+    private static Encounter[] CombineEncounters(IEnumerable<Encounter> encounters) =>
+        [.. encounters.GroupBy(e => e.FormId, StringComparer.Ordinal).OrderBy(group => group.Key, StringComparer.Ordinal)
+            .Select(group => new Encounter(group.Key, group.Any(e => e.Shiny)))];
 
     private static string CanonicalFormId(string id, IReadOnlySet<string> forms)
     {

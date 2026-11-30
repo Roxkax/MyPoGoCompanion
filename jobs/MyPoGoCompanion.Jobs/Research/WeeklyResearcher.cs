@@ -65,7 +65,7 @@ internal sealed partial class WeeklyResearcher(AppDbContext db, IAiClient ai, IR
                     stage = $"extracting {topic} {page.Url.AbsolutePath}";
                     var request = new AiRequest(AiPurpose.Researcher, AiComplexity.Standard, instructions, input,
                         MaxOutputTokens: 12000, JobRunId: run.Id, OutputSchema: schema);
-                    List<(string Key, ResearchFact Fact)> facts;
+                    Dictionary<string, ResearchFact> facts;
                     try
                     {
                         facts = await ExtractAsync(topic, request, page.Url, forms, token);
@@ -79,10 +79,10 @@ internal sealed partial class WeeklyResearcher(AppDbContext db, IAiClient ai, IR
 
                     foreach (var (key, fact) in facts)
                     {
-                        if (!observations.TryAdd((topic, key), new(topic, key, fact, page.Url, page.RetrievedAt)))
-                        {
-                            throw new ResearchValidationException("A research entry was repeated across source pages.");
-                        }
+                        var id = (topic, key);
+                        observations[id] = observations.TryGetValue(id, out var earlier)
+                            ? earlier with { Fact = ResearchExtraction.Combine(topic, earlier.Fact, fact) }
+                            : new Observation(topic, key, fact, page.Url, page.RetrievedAt);
                     }
                 }
             }
@@ -131,7 +131,7 @@ internal sealed partial class WeeklyResearcher(AppDbContext db, IAiClient ai, IR
         }
     }
 
-    private async Task<List<(string Key, ResearchFact Fact)>> ExtractAsync(ResearchTopic topic, AiRequest request,
+    private async Task<Dictionary<string, ResearchFact>> ExtractAsync(ResearchTopic topic, AiRequest request,
         Uri sourceUrl, IReadOnlySet<string> forms, CancellationToken token)
     {
         var reply = await ai.GenerateAsync(request, token);
@@ -140,10 +140,10 @@ internal sealed partial class WeeklyResearcher(AppDbContext db, IAiClient ai, IR
             throw new ResearchValidationException("The response was incomplete. Keep the JSON compact and include only required source facts.");
         }
 
-        var facts = ResearchExtraction.Parse(topic, reply.Text, sourceUrl, forms).ToList();
-        if (facts.Select(f => f.Key).Distinct(StringComparer.Ordinal).Count() != facts.Count)
+        var facts = new Dictionary<string, ResearchFact>(StringComparer.Ordinal);
+        foreach (var (key, fact) in ResearchExtraction.Parse(topic, reply.Text, sourceUrl, forms))
         {
-            throw new ResearchValidationException("The response repeated a research entry. Return each distinct entry only once.");
+            facts[key] = facts.TryGetValue(key, out var earlier) ? ResearchExtraction.Combine(topic, earlier, fact) : fact;
         }
 
         return facts;
