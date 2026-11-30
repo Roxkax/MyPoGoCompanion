@@ -33,13 +33,17 @@ internal sealed partial class WeeklyResearcher(AppDbContext db, IAiClient ai, IR
 
         db.JobRuns.Add(run);
         await db.SaveChangesAsync(token);
+        var stage = "loading the Pokedex";
         try
         {
             var forms = await db.Forms.Select(f => f.Id).ToHashSetAsync(token);
+            var formCatalog = string.Join(", ", forms.Order(StringComparer.Ordinal));
             var observations = new Dictionary<(ResearchTopic, string), Observation>();
             foreach (var topic in Enum.GetValues<ResearchTopic>())
             {
+                stage = $"discovering {topic} sources";
                 var results = await source.SearchAsync(topic, cancellationToken: token);
+                var instructions = ResearchExtraction.Instructions(topic, formCatalog);
                 foreach (var result in results)
                 {
                     // Event details carry schedules. The index repeats those events.
@@ -48,25 +52,35 @@ internal sealed partial class WeeklyResearcher(AppDbContext db, IAiClient ai, IR
                         continue;
                     }
 
+                    stage = $"reading {topic} {result.Url.AbsolutePath}";
                     var page = await source.FetchAsync(result.Url, token);
                     var input = await ResearchExtraction.PageTextAsync(page, token);
-                    var reply = await ai.GenerateAsync(new(AiPurpose.Researcher, AiComplexity.Standard,
-                        ResearchExtraction.Instructions(topic), input, MaxOutputTokens: 12000, JobRunId: run.Id), token);
-                    if (reply.Incomplete)
+                    stage = $"extracting {topic} {page.Url.AbsolutePath}";
+                    var request = new AiRequest(AiPurpose.Researcher, AiComplexity.Standard, instructions, input,
+                        MaxOutputTokens: 12000, JobRunId: run.Id);
+                    List<(string Key, ResearchFact Fact)> facts;
+                    try
                     {
-                        throw new InvalidDataException("Incomplete research response.");
+                        facts = await ExtractAsync(topic, request, page.Url, forms, token);
+                    }
+                    catch (ResearchValidationException error)
+                    {
+                        // Give the page one correction attempt through the same budget and validator.
+                        var correction = request with { Instructions = instructions + " Previous validation failed. " + error.Message };
+                        facts = await ExtractAsync(topic, correction, page.Url, forms, token);
                     }
 
-                    foreach (var (key, fact) in ResearchExtraction.Parse(topic, reply.Text, page.Url, forms))
+                    foreach (var (key, fact) in facts)
                     {
                         if (!observations.TryAdd((topic, key), new(topic, key, fact, page.Url, page.RetrievedAt)))
                         {
-                            throw new InvalidDataException("Duplicate research entry.");
+                            throw new ResearchValidationException("A research entry was repeated across source pages.");
                         }
                     }
                 }
             }
 
+            stage = "publishing the research";
             // A concurrent admin edit causes a serialization failure instead of losing the correction.
             await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
             var publication = new ResearchPublication(db);
@@ -99,13 +113,32 @@ internal sealed partial class WeeklyResearcher(AppDbContext db, IAiClient ai, IR
                 AiUnavailableException => "AI provider is not configured.",
                 AiBudgetExceededException => "Monthly AI budget reached.",
                 OperationCanceledException => "Run interrupted.",
-                _ => $"Research failed ({error.GetType().Name}).",
+                ResearchValidationException invalid => $"Research failed while {stage}. {invalid.Message}",
+                _ => $"Research failed while {stage} ({error.GetType().Name}).",
             };
             failed.Summary = await SummaryAsync(run.Id, new(db), CancellationToken.None);
             await db.SaveChangesAsync(CancellationToken.None);
             LogFailed(logger, run.Id, failed.Error);
             return 1;
         }
+    }
+
+    private async Task<List<(string Key, ResearchFact Fact)>> ExtractAsync(ResearchTopic topic, AiRequest request,
+        Uri sourceUrl, IReadOnlySet<string> forms, CancellationToken token)
+    {
+        var reply = await ai.GenerateAsync(request, token);
+        if (reply.Incomplete)
+        {
+            throw new ResearchValidationException("The response was incomplete. Keep the JSON compact and include only required source facts.");
+        }
+
+        var facts = ResearchExtraction.Parse(topic, reply.Text, sourceUrl, forms).ToList();
+        if (facts.Select(f => f.Key).Distinct(StringComparer.Ordinal).Count() != facts.Count)
+        {
+            throw new ResearchValidationException("The response repeated a research entry. Return each distinct entry only once.");
+        }
+
+        return facts;
     }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Weekly researcher {Run} failed: {Reason}")]

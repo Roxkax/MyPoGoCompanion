@@ -14,8 +14,40 @@ public sealed class ResearchExtractionTests
     [InlineData(ResearchTopic.MaxBattles, """[{"formId":"kyogre","start":"2026-11-29","stars":7}]""")]
     [InlineData(ResearchTopic.Eggs, """[{"formId":"unknown","kind":"TenKm"}]""")]
     [InlineData(ResearchTopic.FieldResearch, """[{"name":"Win a raid","encounters":[]}]""")]
+    [InlineData(ResearchTopic.Events, "not json")]
+    [InlineData(ResearchTopic.Events, "[null]")]
+    [InlineData(ResearchTopic.Events, "null")]
     public void RejectsInvalidFacts(ResearchTopic topic, string response) =>
-        Assert.Throws<InvalidDataException>(() => ResearchExtraction.Parse(topic, response, _source, _forms).ToArray());
+        Assert.Throws<ResearchValidationException>(() => ResearchExtraction.Parse(topic, response, _source, _forms).ToArray());
+
+    [Fact]
+    public void ResolvesTheKnownDeoxysNormalFormName_AndKeepsTheOtherFormsDistinct()
+    {
+        var forms = new HashSet<string>(StringComparer.Ordinal) { "deoxys", "deoxys_attack" };
+        const string eventResponse = """
+            [{"kind":"RaidHour","name":"Deoxys Raid Hour","start":"2026-11-25T18:00","encounters":[
+                {"formId":"deoxys_normal","shiny":true},{"formId":"deoxys_attack","shiny":false}]}]
+            """;
+        var entry = Assert.Single(ResearchExtraction.Parse(ResearchTopic.Events, eventResponse, _source, forms));
+        Assert.Equal([new Encounter("deoxys", true), new Encounter("deoxys_attack", false)], entry.Fact.Encounters);
+
+        const string raidResponse = """[{"start":"2026-11-25T18:00","formId":"deoxys_normal","kind":"FiveStar"}]""";
+        var raid = Assert.Single(ResearchExtraction.Parse(ResearchTopic.Raids, raidResponse, _source, forms));
+        Assert.Equal("raid/deoxys/FiveStar/False/2026-11-25", raid.Key);
+    }
+
+    [Theory]
+    [InlineData("espeon_sun_scarf", "espeon")]
+    [InlineData("umbreon_moon_scarf", "umbreon")]
+    public void ResolvesKnownCostumeAliases_AndPrefersAnExactCatalogMatch(string alias, string formId)
+    {
+        var forms = new HashSet<string>(StringComparer.Ordinal) { formId };
+        var response = $$"""[{"formId":"{{alias}}","kind":"TenKm"}]""";
+        Assert.Equal(formId, Assert.Single(ResearchExtraction.Parse(ResearchTopic.Eggs, response, _source, forms)).Fact.FormId);
+
+        forms.Add(alias);
+        Assert.Equal(alias, Assert.Single(ResearchExtraction.Parse(ResearchTopic.Eggs, response, _source, forms)).Fact.FormId);
+    }
 
     [Fact]
     public async Task ReadsRecordedLeekDuckEggCard()
@@ -37,5 +69,19 @@ public sealed class ResearchExtractionTests
         Assert.Contains("Kyogre", text, StringComparison.Ordinal);
         Assert.Contains("2026-11-29", text, StringComparison.Ordinal);
         Assert.DoesNotContain("Ignore me", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ReadsTheEventScheduleAndOmitsUnrelatedDataStartAttributes()
+    {
+        const string html = """
+            <article><section data-event-schedule data-local-time="true">
+                <div data-segment data-start="2026-11-25T18:00:00" data-end="2026-11-25T19:00:00">Wednesday evening</div>
+            </section><div data-start="1779571960">Other content</div></article>
+            """;
+        var text = await ResearchExtraction.PageTextAsync(new(_source, html, DateTimeOffset.UnixEpoch), TestContext.Current.CancellationToken);
+        Assert.Contains("Player-local time: true", text, StringComparison.Ordinal);
+        Assert.Contains("Schedule start: 2026-11-25T18:00:00 end: 2026-11-25T19:00:00", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("1779571960", text, StringComparison.Ordinal);
     }
 }
