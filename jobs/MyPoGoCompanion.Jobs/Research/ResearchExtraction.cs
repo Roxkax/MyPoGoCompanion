@@ -92,15 +92,24 @@ internal static class ResearchExtraction
             },
             ResearchTopic.Raids => new(StringComparer.Ordinal)
             {
-                ["formId"] = formId, ["kind"] = EnumSchema<RaidTier>(), ["shiny"] = _flag, ["shadow"] = _flag,
+                ["formId"] = formId,
+                ["kind"] = EnumSchema<RaidTier>(),
+                ["shiny"] = _flag,
+                ["shadow"] = _flag,
             },
             ResearchTopic.MaxBattles => new(StringComparer.Ordinal)
             {
-                ["formId"] = formId, ["stars"] = _integer, ["shiny"] = _flag, ["gigantamax"] = _flag,
+                ["formId"] = formId,
+                ["stars"] = _integer,
+                ["shiny"] = _flag,
+                ["gigantamax"] = _flag,
             },
             ResearchTopic.Eggs => new(StringComparer.Ordinal)
             {
-                ["formId"] = formId, ["kind"] = EnumSchema<EggKind>(), ["shiny"] = _flag, ["rarity"] = NullableSchema("integer"),
+                ["formId"] = formId,
+                ["kind"] = EnumSchema<EggKind>(),
+                ["shiny"] = _flag,
+                ["rarity"] = NullableSchema("integer"),
             },
             ResearchTopic.FieldResearch => new(StringComparer.Ordinal) { ["name"] = _text, ["encounters"] = encounters },
             _ => throw new ArgumentOutOfRangeException(nameof(topic)),
