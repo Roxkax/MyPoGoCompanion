@@ -54,11 +54,30 @@ public sealed class ResearchExtractionTests
     [InlineData(ResearchTopic.FieldResearch, "entries", "items")]
     public void RequestsAStrictObjectWithTheExpectedTopicProperty(ResearchTopic topic, string property, string shape)
     {
-        var schema = ResearchExtraction.OutputSchema(topic);
+        var schema = ResearchExtraction.OutputSchema(topic, ["deoxys", "deoxys_attack"]);
         Assert.Equal("object", schema.GetProperty("type").GetString());
         Assert.False(schema.GetProperty("additionalProperties").GetBoolean());
         Assert.Equal(property, Assert.Single(schema.GetProperty("required").EnumerateArray()).GetString());
         Assert.True(schema.GetProperty("properties").GetProperty(property).TryGetProperty(shape, out _));
+    }
+
+    [Fact]
+    public void FormConstraintListsOnlyTheCanonicalIds()
+    {
+        var schema = ResearchExtraction.OutputSchema(ResearchTopic.Raids, ["deoxys", "deoxys_attack"]);
+        var form = schema.GetProperty("properties").GetProperty("entries").GetProperty("items").GetProperty("properties").GetProperty("formId");
+        Assert.Equal("^(?:deoxys|deoxys_attack)$", form.GetProperty("pattern").GetString());
+    }
+
+    [Fact]
+    public void GroupsRepeatedEncountersByTheValidatedForm()
+    {
+        const string response = """
+            {"event":{"kind":"RaidHour","name":"Deoxys Raid Hour","start":"2026-11-25T18:00","encounters":[
+                {"formId":"deoxys_normal","shiny":false},{"formId":"deoxys","shiny":true}]}}
+            """;
+        var fact = Assert.Single(ResearchExtraction.Parse(ResearchTopic.Events, response, _source, new HashSet<string> { "deoxys" })).Fact;
+        Assert.Equal(new Encounter("deoxys", true), Assert.Single(fact.Encounters));
     }
 
     [Theory]

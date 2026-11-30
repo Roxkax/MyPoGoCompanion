@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using AngleSharp.Html.Parser;
 using MyPoGoCompanion.Data.LiveData;
 
@@ -43,11 +44,6 @@ internal static class ResearchExtraction
     private static readonly object _text = new { type = "string" };
     private static readonly object _flag = new { type = "boolean" };
     private static readonly object _integer = new { type = "integer" };
-    private static readonly object _encounters = new
-    {
-        type = "array",
-        items = ObjectSchema(new(StringComparer.Ordinal) { ["formId"] = _text, ["shiny"] = _flag }),
-    };
 
     internal static string Instructions(ResearchTopic topic, string formCatalog)
     {
@@ -76,8 +72,15 @@ internal static class ResearchExtraction
 
     private static string Choices<T>() where T : struct, Enum => string.Join(", ", Enum.GetNames<T>());
 
-    internal static JsonElement OutputSchema(ResearchTopic topic)
+    internal static JsonElement OutputSchema(ResearchTopic topic, IReadOnlyList<string> formIds)
     {
+        // An enum cannot hold the full catalog within the provider's enum limits.
+        var formId = new { type = "string", pattern = "^(?:" + string.Join('|', formIds.Select(Regex.Escape)) + ")$" };
+        var encounters = new
+        {
+            type = "array",
+            items = ObjectSchema(new(StringComparer.Ordinal) { ["formId"] = formId, ["shiny"] = _flag }),
+        };
         var properties = topic switch
         {
             ResearchTopic.Events => new Dictionary<string, object>(StringComparer.Ordinal)
@@ -85,21 +88,21 @@ internal static class ResearchExtraction
                 ["name"] = _text,
                 ["summary"] = NullableSchema("string"),
                 ["kind"] = EnumSchema<EventKind>(),
-                ["encounters"] = _encounters,
+                ["encounters"] = encounters,
             },
             ResearchTopic.Raids => new(StringComparer.Ordinal)
             {
-                ["formId"] = _text, ["kind"] = EnumSchema<RaidTier>(), ["shiny"] = _flag, ["shadow"] = _flag,
+                ["formId"] = formId, ["kind"] = EnumSchema<RaidTier>(), ["shiny"] = _flag, ["shadow"] = _flag,
             },
             ResearchTopic.MaxBattles => new(StringComparer.Ordinal)
             {
-                ["formId"] = _text, ["stars"] = _integer, ["shiny"] = _flag, ["gigantamax"] = _flag,
+                ["formId"] = formId, ["stars"] = _integer, ["shiny"] = _flag, ["gigantamax"] = _flag,
             },
             ResearchTopic.Eggs => new(StringComparer.Ordinal)
             {
-                ["formId"] = _text, ["kind"] = EnumSchema<EggKind>(), ["shiny"] = _flag, ["rarity"] = NullableSchema("integer"),
+                ["formId"] = formId, ["kind"] = EnumSchema<EggKind>(), ["shiny"] = _flag, ["rarity"] = NullableSchema("integer"),
             },
-            ResearchTopic.FieldResearch => new(StringComparer.Ordinal) { ["name"] = _text, ["encounters"] = _encounters },
+            ResearchTopic.FieldResearch => new(StringComparer.Ordinal) { ["name"] = _text, ["encounters"] = encounters },
             _ => throw new ArgumentOutOfRangeException(nameof(topic)),
         };
         if (topic is ResearchTopic.Events or ResearchTopic.Raids or ResearchTopic.MaxBattles)
@@ -218,16 +221,12 @@ internal static class ResearchExtraction
             var fact = item with
             {
                 FormId = item.FormId is { } form ? CanonicalFormId(form, forms) : null,
-                Encounters = [.. item.Encounters.Select(e => e with { FormId = CanonicalFormId(e.FormId, forms) })],
+                Encounters = [.. item.Encounters.GroupBy(e => CanonicalFormId(e.FormId, forms), StringComparer.Ordinal)
+                    .OrderBy(group => group.Key, StringComparer.Ordinal).Select(group => new Encounter(group.Key, group.Any(e => e.Shiny)))],
             };
             if (fact.Encounters.Any(e => !forms.Contains(e.FormId)) || fact.FormId is { } boss && !forms.Contains(boss))
             {
                 throw new ResearchValidationException("A Pokemon form ID was missing from the catalog. Use its canonical ID or omit the unsupported occurrence.");
-            }
-
-            if (fact.Encounters.DistinctBy(e => e.FormId).Count() != fact.Encounters.Length)
-            {
-                throw new ResearchValidationException("The same Pokemon form was listed more than once in one fact. Combine repeated encounters.");
             }
 
             if (topic is ResearchTopic.Events or ResearchTopic.Raids or ResearchTopic.MaxBattles
@@ -253,7 +252,7 @@ internal static class ResearchExtraction
                     => $"research/{string.Join(' ', fact.Name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToLowerInvariant()}",
                 _ => throw new ResearchValidationException("A fact was missing required fields or used values outside the allowed choices."),
             };
-            yield return (key, fact with { Encounters = [.. fact.Encounters.OrderBy(e => e.FormId, StringComparer.Ordinal)] });
+            yield return (key, fact);
         }
     }
 

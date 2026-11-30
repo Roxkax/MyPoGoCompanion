@@ -37,14 +37,20 @@ internal sealed partial class WeeklyResearcher(AppDbContext db, IAiClient ai, IR
         try
         {
             var forms = await db.Forms.Select(f => f.Id).ToHashSetAsync(token);
-            var formCatalog = string.Join(", ", forms.Order(StringComparer.Ordinal));
+            if (forms.Count == 0)
+            {
+                throw new ResearchValidationException("The Pokedex has no forms to validate research against.");
+            }
+
+            var formIds = forms.Order(StringComparer.Ordinal).ToArray();
+            var formCatalog = string.Join(", ", formIds);
             var observations = new Dictionary<(ResearchTopic, string), Observation>();
             foreach (var topic in Enum.GetValues<ResearchTopic>())
             {
                 stage = $"discovering {topic} sources";
                 var results = await source.SearchAsync(topic, cancellationToken: token);
                 var instructions = ResearchExtraction.Instructions(topic, formCatalog);
-                var schema = ResearchExtraction.OutputSchema(topic);
+                var schema = ResearchExtraction.OutputSchema(topic, formIds);
                 foreach (var result in results)
                 {
                     // Event details carry schedules. The index repeats those events.

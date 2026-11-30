@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using MyPoGoCompanion.Ai;
 using MyPoGoCompanion.Data;
+using MyPoGoCompanion.Data.GameData;
 using MyPoGoCompanion.Data.Operations;
 using MyPoGoCompanion.Jobs.DailyImport;
 using MyPoGoCompanion.Jobs.Research;
@@ -26,6 +27,7 @@ public sealed class WeeklyResearcherTests
         await using var db = new AppDbContext(options);
         var interrupted = new JobRun { Job = JobKind.AiResearcher, Status = JobStatus.Running };
         db.Add(interrupted);
+        db.Add(new Form { Id = "deoxys", NameEn = "Deoxys", Type1Id = "psychic" });
         db.Add(new AiUsage { Model = "test", JobRunId = interrupted.Id, CostUsd = 0.01m, Purpose = AiPurpose.Researcher });
         await db.SaveChangesAsync(ct);
         var fixture = new Fixture(response);
