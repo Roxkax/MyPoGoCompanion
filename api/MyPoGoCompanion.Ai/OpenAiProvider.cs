@@ -40,6 +40,9 @@ internal sealed class OpenAiProvider(HttpClient http, IOptions<AiOptions> option
             service_tier = "default",
             // A weekly run extracts many source pages inside a single job timeout.
             reasoning = request.Purpose == AiPurpose.Researcher ? new { effort = "low" } : null,
+            text = request.OutputSchema is { } schema
+                ? new { format = new { type = "json_schema", name = "structured_response", strict = true, schema } }
+                : null,
         }, options: _requestJson);
         using var response = await http.SendAsync(message, cancellationToken);
         if (!response.IsSuccessStatusCode)
@@ -47,7 +50,7 @@ internal sealed class OpenAiProvider(HttpClient http, IOptions<AiOptions> option
             var rejected = response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized
                 or HttpStatusCode.Forbidden or HttpStatusCode.NotFound or HttpStatusCode.RequestEntityTooLarge
                 or HttpStatusCode.UnprocessableContent or HttpStatusCode.TooManyRequests;
-            throw new AiProviderException($"OpenAI returned HTTP {(int)response.StatusCode}.", rejected);
+            throw new AiProviderException($"OpenAI returned HTTP {(int)response.StatusCode}.", rejected, statusCode: response.StatusCode);
         }
 
         try

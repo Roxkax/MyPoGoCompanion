@@ -98,7 +98,8 @@ public sealed class WeeklyResearcherTests(PostgresFixture postgres)
             {
                 json = json.Replace("kyogre", "unknown", StringComparison.Ordinal);
             }
-            return Task.FromResult(new AiResult(json, "replay", 0, 0, 0, false));
+            var body = request.Input == "events/raid-day" ? $$"""{"event":{{json}}}""" : $$"""{"entries":{{json}}}""";
+            return Task.FromResult(new AiResult(body, "replay", 0, 0, 0, false));
         }
     }
 }

@@ -44,10 +44,15 @@ public sealed class OpenAiProviderTests
             if (purpose == AiPurpose.Researcher)
             {
                 Assert.Equal("low", body.RootElement.GetProperty("reasoning").GetProperty("effort").GetString());
+                var format = body.RootElement.GetProperty("text").GetProperty("format");
+                Assert.Equal("json_schema", format.GetProperty("type").GetString());
+                Assert.True(format.GetProperty("strict").GetBoolean());
+                Assert.Equal("object", format.GetProperty("schema").GetProperty("type").GetString());
             }
             else
             {
                 Assert.False(body.RootElement.TryGetProperty("reasoning", out _));
+                Assert.False(body.RootElement.TryGetProperty("text", out _));
             }
 
             return Response(HttpStatusCode.OK, $$"""
@@ -62,7 +67,12 @@ public sealed class OpenAiProviderTests
 
         var provider = Provider(http);
         Assert.True(provider.IsConfigured);
-        var result = await provider.GenerateAsync(AiModel.For(AiComplexity.Standard), Request() with { Purpose = purpose }, Ct);
+        var request = Request() with
+        {
+            Purpose = purpose,
+            OutputSchema = purpose == AiPurpose.Researcher ? JsonSerializer.SerializeToElement(new { type = "object" }) : null,
+        };
+        var result = await provider.GenerateAsync(AiModel.For(AiComplexity.Standard), request, Ct);
         Assert.Equal(new ProviderResult("First\nSecond", 100, 32, 48, incomplete), result);
     }
 
@@ -76,6 +86,7 @@ public sealed class OpenAiProviderTests
         var exception = await Assert.ThrowsAsync<AiProviderException>(
             () => Provider(http).GenerateAsync(AiModel.For(AiComplexity.Standard), Request(), Ct));
         Assert.Equal(definitelyUnbilled, exception.DefinitelyUnbilled);
+        Assert.Equal(status, exception.StatusCode);
         Assert.DoesNotContain("private data", exception.Message, StringComparison.Ordinal);
     }
 

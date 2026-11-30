@@ -44,6 +44,7 @@ internal sealed partial class WeeklyResearcher(AppDbContext db, IAiClient ai, IR
                 stage = $"discovering {topic} sources";
                 var results = await source.SearchAsync(topic, cancellationToken: token);
                 var instructions = ResearchExtraction.Instructions(topic, formCatalog);
+                var schema = ResearchExtraction.OutputSchema(topic);
                 foreach (var result in results)
                 {
                     // Event details carry schedules. The index repeats those events.
@@ -57,7 +58,7 @@ internal sealed partial class WeeklyResearcher(AppDbContext db, IAiClient ai, IR
                     var input = await ResearchExtraction.PageTextAsync(page, token);
                     stage = $"extracting {topic} {page.Url.AbsolutePath}";
                     var request = new AiRequest(AiPurpose.Researcher, AiComplexity.Standard, instructions, input,
-                        MaxOutputTokens: 12000, JobRunId: run.Id);
+                        MaxOutputTokens: 12000, JobRunId: run.Id, OutputSchema: schema);
                     List<(string Key, ResearchFact Fact)> facts;
                     try
                     {
@@ -114,6 +115,7 @@ internal sealed partial class WeeklyResearcher(AppDbContext db, IAiClient ai, IR
                 AiBudgetExceededException => "Monthly AI budget reached.",
                 OperationCanceledException => "Run interrupted.",
                 ResearchValidationException invalid => $"Research failed while {stage}. {invalid.Message}",
+                AiProviderException { StatusCode: { } status } => $"Research failed while {stage}. OpenAI returned HTTP {(int)status}.",
                 _ => $"Research failed while {stage} ({error.GetType().Name}).",
             };
             failed.Summary = await SummaryAsync(run.Id, new(db), CancellationToken.None);

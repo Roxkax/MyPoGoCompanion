@@ -83,8 +83,8 @@ public sealed class WeeklyResearcherTests
             {
                 "budget" => throw new AiBudgetExceededException(DateTimeOffset.UtcNow.AddDays(1)),
                 "unconfigured" => throw new AiUnavailableException(),
-                "corrected" when Requests.Count == 1 => Task.FromResult(new AiResult($"[{fact},{fact}]", "test", 0, 0, 0, false)),
-                _ => Task.FromResult(new AiResult(response == "duplicate" ? $"[{fact},{fact}]" : fact,
+                "corrected" when Requests.Count == 1 => Task.FromResult(new AiResult($$"""{"event":[{{fact}},{{fact}}]}""", "test", 0, 0, 0, false)),
+                _ => Task.FromResult(new AiResult(response == "duplicate" ? $$"""{"event":[{{fact}},{{fact}}]}""" : $$"""{"event":{{fact}}}""",
                     "test", 0, 0, 0, response == "incomplete")),
             };
         }

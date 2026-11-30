@@ -18,7 +18,7 @@ public sealed class ResearchExtractionTests
     [InlineData(ResearchTopic.Eggs, "[null]")]
     [InlineData(ResearchTopic.Eggs, "null")]
     public void RejectsInvalidFacts(ResearchTopic topic, string response) =>
-        Assert.Throws<ResearchValidationException>(() => ResearchExtraction.Parse(topic, response, _source, _forms).ToArray());
+        Assert.Throws<ResearchValidationException>(() => ResearchExtraction.Parse(topic, Payload(topic, response), _source, _forms).ToArray());
 
     [Fact]
     public void ResolvesTheKnownDeoxysNormalFormName_AndKeepsTheOtherFormsDistinct()
@@ -28,11 +28,11 @@ public sealed class ResearchExtractionTests
             {"kind":"RaidHour","name":"Deoxys Raid Hour","start":"2026-11-25T18:00","encounters":[
                 {"formId":"deoxys_normal","shiny":true},{"formId":"deoxys_attack","shiny":false}]}
             """;
-        var entry = Assert.Single(ResearchExtraction.Parse(ResearchTopic.Events, eventResponse, _source, forms));
+        var entry = Assert.Single(ResearchExtraction.Parse(ResearchTopic.Events, Payload(ResearchTopic.Events, eventResponse), _source, forms));
         Assert.Equal([new Encounter("deoxys", true), new Encounter("deoxys_attack", false)], entry.Fact.Encounters);
 
         const string raidResponse = """[{"start":"2026-11-25T18:00","formId":"deoxys_normal","kind":"FiveStar"}]""";
-        var raid = Assert.Single(ResearchExtraction.Parse(ResearchTopic.Raids, raidResponse, _source, forms));
+        var raid = Assert.Single(ResearchExtraction.Parse(ResearchTopic.Raids, Payload(ResearchTopic.Raids, raidResponse), _source, forms));
         Assert.Equal("raid/deoxys/FiveStar/False/2026-11-25", raid.Key);
     }
 
@@ -40,9 +40,25 @@ public sealed class ResearchExtractionTests
     public void EventPageAcceptsOneObjectOrNull()
     {
         var error = Assert.Throws<ResearchValidationException>(() => ResearchExtraction.Parse(ResearchTopic.Events,
-            "[{},{ }]", _source, _forms).ToArray());
+            """{"event":[{},{}]}""", _source, _forms).ToArray());
         Assert.Contains("one JSON object", error.Message, StringComparison.Ordinal);
-        Assert.Empty(ResearchExtraction.Parse(ResearchTopic.Events, "null", _source, _forms));
+        Assert.Empty(ResearchExtraction.Parse(ResearchTopic.Events, """{"event":null}""", _source, _forms));
+        Assert.Throws<ResearchValidationException>(() => ResearchExtraction.Parse(ResearchTopic.Events, "{}", _source, _forms).ToArray());
+    }
+
+    [Theory]
+    [InlineData(ResearchTopic.Events, "event", "anyOf")]
+    [InlineData(ResearchTopic.Raids, "entries", "items")]
+    [InlineData(ResearchTopic.MaxBattles, "entries", "items")]
+    [InlineData(ResearchTopic.Eggs, "entries", "items")]
+    [InlineData(ResearchTopic.FieldResearch, "entries", "items")]
+    public void RequestsAStrictObjectWithTheExpectedTopicProperty(ResearchTopic topic, string property, string shape)
+    {
+        var schema = ResearchExtraction.OutputSchema(topic);
+        Assert.Equal("object", schema.GetProperty("type").GetString());
+        Assert.False(schema.GetProperty("additionalProperties").GetBoolean());
+        Assert.Equal(property, Assert.Single(schema.GetProperty("required").EnumerateArray()).GetString());
+        Assert.True(schema.GetProperty("properties").GetProperty(property).TryGetProperty(shape, out _));
     }
 
     [Theory]
@@ -51,7 +67,7 @@ public sealed class ResearchExtractionTests
     public void ResolvesKnownCostumeAliases_AndPrefersAnExactCatalogMatch(string alias, string formId)
     {
         var forms = new HashSet<string>(StringComparer.Ordinal) { formId };
-        var response = $$"""[{"formId":"{{alias}}","kind":"TenKm"}]""";
+        var response = $$"""{"entries":[{"formId":"{{alias}}","kind":"TenKm"}]}""";
         Assert.Equal(formId, Assert.Single(ResearchExtraction.Parse(ResearchTopic.Eggs, response, _source, forms)).Fact.FormId);
 
         forms.Add(alias);
@@ -93,4 +109,7 @@ public sealed class ResearchExtractionTests
         Assert.Contains("Schedule start: 2026-11-25T18:00:00 end: 2026-11-25T19:00:00", text, StringComparison.Ordinal);
         Assert.DoesNotContain("1779571960", text, StringComparison.Ordinal);
     }
+
+    private static string Payload(ResearchTopic topic, string body) =>
+        topic == ResearchTopic.Events ? $$"""{"event":{{body}}}""" : $$"""{"entries":{{body}}}""";
 }
