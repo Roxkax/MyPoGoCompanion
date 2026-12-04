@@ -109,7 +109,7 @@ Board: https://github.com/users/Roxkax/projects/2 (kept in sync by the `Project 
 |---|---|---|---|
 | E06-F01 Today (home) | **Done** 2026-12-04 | #982 | Issues #289–#297. Today shows current raid and Max Battle rotations, live and upcoming events, egg pools and Field Research. Local smoke, 116 PostgreSQL integration tests and 12 phone/desktop browser checks passed. Shared QA selected for owner review. |
 | E06-F02 Calendar | **Done** 2026-12-04 | #983 | Issues #298–#304. Local-day agenda for events, raid and Max Battle rotations with category filters. Local smoke, 11 live-data PostgreSQL integration tests and 16 phone/desktop browser checks passed. Shared QA selected for owner review. |
-| E06-F03 Event details | In progress | — | Issues #305–#311. A3 shows localized event details, move stats, catch CP references and Field Research. The authenticated endpoint reads saved copies from the event’s Pokémon families and uses keeper ranges, evolution paths and matching duplicates for advice. Component tests and 20 phone/desktop browser checks passed. |
+| E06-F03 Event details | Ready for review | #984 | Issues #305–#311. A3 shows localized event details, move stats, catch CP references and Field Research. The authenticated endpoint reads saved copies from the event’s Pokémon families and uses keeper ranges, evolution paths and matching duplicates for advice. Component tests and 20 phone/desktop browser checks passed. Shared QA selected for owner review. |
 
 ### Other work done
 
