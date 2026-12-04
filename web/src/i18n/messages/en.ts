@@ -2,6 +2,37 @@
 // fails otherwise. Plurals use i18next's suffixes: key_one, key_other.
 
 export const en = {
+  today: {
+    raids: 'Raids now',
+    allBosses: 'All raid bosses',
+    allMax: 'All Max Battles',
+    showLess: 'Show fewer',
+    events: 'Events',
+    openCalendar: 'View calendar',
+    viewAll: 'View all',
+    loading: 'Loading…',
+    unavailable: 'Couldn’t load this feed.',
+    noRaids: 'No current raid bosses listed.',
+    noMax: 'No current Max Battles listed.',
+    noEvents: 'No live or upcoming events listed for the next 31 days.',
+    noEggs: 'No current egg pools listed.',
+    noResearch: 'No current Field Research tasks listed.',
+    shiny: 'Shiny available',
+    reward: 'Encounter: {{name}}',
+    andMore: '{{name}} and {{count}} more',
+    minutesLeft_one: '{{count}} minute left',
+    minutesLeft_other: '{{count}} minutes left',
+    hoursLeft_one: '{{count}} hour left',
+    hoursLeft_other: '{{count}} hours left',
+    tiers: {
+      OneStar: '1★',
+      ThreeStar: '3★',
+      FiveStar: '5★',
+      Mega: 'Mega',
+      LegendaryMega: 'Legendary Mega',
+      Elite: 'Elite',
+    },
+  },
   nav: {
     today: 'Today',
     pokedex: 'Pokédex',
@@ -75,10 +106,6 @@ export const en = {
   soon: {
     badge: 'Coming soon',
     footer: 'Screen {{screen}} · comes with {{feature}}',
-    today: {
-      name: 'Today',
-      text: 'What’s on now: raids, Max Battles, events, eggs and research.',
-    },
     calendar: {
       name: 'Calendar',
       text: 'Raid Hours, Community Days, new raids and events, day by day.',

@@ -8,6 +8,37 @@ import type { en } from './en'
 type Messages<T> = { [K in keyof T]: T[K] extends string ? string : Messages<T[K]> }
 
 export const ptPT: Messages<typeof en> = {
+  today: {
+    raids: 'Reides agora',
+    allBosses: 'Todos os chefes de reide',
+    allMax: 'Todas as Batalhas Max',
+    showLess: 'Mostrar menos',
+    events: 'Eventos',
+    openCalendar: 'Ver calendário',
+    viewAll: 'Ver tudo',
+    loading: 'A carregar…',
+    unavailable: 'Não foi possível carregar estes dados.',
+    noRaids: 'Sem chefes de reide atuais na lista.',
+    noMax: 'Sem Batalhas Max atuais na lista.',
+    noEvents: 'Sem eventos em curso ou previstos nos próximos 31 dias.',
+    noEggs: 'Sem ovos atuais na lista.',
+    noResearch: 'Sem tarefas de pesquisa de campo atuais na lista.',
+    shiny: 'Brilhante disponível',
+    reward: 'Encontro: {{name}}',
+    andMore: '{{name}} e mais {{count}}',
+    minutesLeft_one: 'Falta {{count}} minuto',
+    minutesLeft_other: 'Faltam {{count}} minutos',
+    hoursLeft_one: 'Falta {{count}} hora',
+    hoursLeft_other: 'Faltam {{count}} horas',
+    tiers: {
+      OneStar: '1★',
+      ThreeStar: '3★',
+      FiveStar: '5★',
+      Mega: 'Mega',
+      LegendaryMega: 'Mega Lendário',
+      Elite: 'Elite',
+    },
+  },
   nav: {
     today: 'Hoje',
     pokedex: 'Pokédex',
@@ -81,10 +112,6 @@ export const ptPT: Messages<typeof en> = {
   soon: {
     badge: 'Em breve',
     footer: 'Ecrã {{screen}} · chega com {{feature}}',
-    today: {
-      name: 'Hoje',
-      text: 'O que está a decorrer: reides, Batalhas Max, eventos, ovos e pesquisas.',
-    },
     calendar: {
       name: 'Calendário',
       text: 'Horas do Reide, Dias Comunitários, novos reides e eventos, dia a dia.',

@@ -26,7 +26,7 @@ The 2026-11-10 decisions move development to Codex and the planned in-app AI pro
 | 9 Backlog (Epic → Feature → Task, 100-hour sprints) | Moved after the design (built in stage 11) |
 | 10 Design: app map, then realistic screens one by one | Done 2026-10-28 (25 MVP screens + dark mode; `design/`) |
 | 11 Rebuild the backlog from the design | Done 2026-10-28 (`planning/BACKLOG.md`, GitHub issues) |
-| 12 Start sprints | **In progress** — Sprint 0 done 2026-11-01; Sprint 1 (Foundations) done 2026-11-02; Sprint 2 (Game data pipeline) done 2026-11-08; Sprint 3 (Pokédex, moves and type chart) done 2026-11-24; Sprint 4 (Search filters) done 2026-11-25; **Sprint 5** (Live data and the AI researcher) current |
+| 12 Start sprints | **In progress** — Sprint 0 done 2026-11-01; Sprint 1 (Foundations) done 2026-11-02; Sprint 2 (Game data pipeline) done 2026-11-08; Sprint 3 (Pokédex, moves and type chart) done 2026-11-24; Sprint 4 (Search filters) done 2026-11-25; Sprint 5 (Live data and the AI researcher) done 2026-11-30; **Sprint 6** (Today and calendar) current |
 
 Earlier product work (feature list F01–F25 with priorities, UI choices, first wireframes) is archived in `docs/archive/` for reference only. It is **not** decided: the product is being redone with this process.
 
@@ -103,6 +103,12 @@ Board: https://github.com/users/Roxkax/projects/2 (kept in sync by the `Project 
 | E05-F03 Weekly AI researcher | **Done** 2026-11-27 | #974 | Issues #271–#281. Weekly production research, atomic publication and source-change tracking. Shared QA passed 330 browser tests. Merged in #974. |
 | E05-F04 Live data API | **Done** 2026-11-30 | #976 | Issues #282–#287. Public raid, Max Battle, calendar, egg and Field Research endpoints with player time zones and 100% encounter CP. Local checks passed 319 API unit tests, 116 PostgreSQL integration tests, .NET formatting and the web build. Aggregate .NET line coverage was 91.5%. The owner selected shared QA on 2026-11-27. Shared QA passed the smoke test and 330 browser tests, and all five API endpoints answered successfully. The first manual QA research run on 2026-11-27 failed while the key was unset. Shared QA was redeployed with the key and passed the smoke and browser tests. The second run stopped at the OpenAI credit limit. After credits became available, OpenAI accepted the QA key and the researcher completed one billed request within the app cap. The run then stopped with `InvalidDataException` before publishing. On 2026-11-30 QA reproduced noncanonical Pokémon aliases and repeated model output. The researcher now asks for structured output with canonical forms and one main event per page, combines compatible observations, and records the failing check. The revised event extraction completed against QA sources and a focused run validated 83 entries across the four remaining topics. The deployed QA researcher published 187 entries on 2026-11-30, and all five API feeds returned data. [QA publication run](https://github.com/Roxkax/MyPoGoCompanion/actions/runs/46415128938). Guide: `docs/API.md`. |
 
+### Sprint 6 — Today and calendar (started 2026-12-04)
+
+| Feature | Status | PRs | Notes |
+|---|---|---|---|
+| E06-F01 Today (home) | Ready for review | [Feature PR](https://github.com/Roxkax/MyPoGoCompanion/pulls?q=is%3Apr+head%3Acodex%2Fe06-f01-today-home) | Issues #289–#297. Today shows current raid and Max Battle rotations, live and upcoming events, egg pools and Field Research. Local smoke, 116 PostgreSQL integration tests and 12 phone/desktop browser checks passed. Shared QA selected for owner review. |
+
 ### Other work done
 
 | Date | Work | PRs |
@@ -120,7 +126,7 @@ Board: https://github.com/users/Roxkax/projects/2 (kept in sync by the `Project 
 ### Owner to-dos
 
 - **E02-F04 (merged 2026-11-07)**: Ditto's held row was published on prod by Claude on 2026-11-08 (owner's go-ahead). Still to do once, in Azure Cloud Shell: `bash infra/grant-run-now.sh prod` (until then Run now on prod answers that the API isn't allowed to; the 06:00 run and the workflow don't need it). Scheduled workflows only run from `main`, so the first 06:00 run from GitHub is the morning after the merge; GitHub switches a public repository's schedules off after 60 days without any commit (it emails first).
-- **Sprint 5 is current** (E05 uses the GitHub milestone **Sprint 7**): on the board, change the **Current sprint** view's filter to `milestone:"Sprint 7" -label:"type: epic"` and **Save**.
+- **Sprint 6 is current** (E06 uses the GitHub milestone **Sprint 8**): on the board, change the **Current sprint** view's filter to `milestone:"Sprint 8" -label:"type: epic"` and **Save**.
 - **E01-F08 (merged)**: register Application Insights once for the subscription, in Azure Cloud Shell: `az provider register --namespace Microsoft.Insights`, wait until `az provider show --namespace Microsoft.Insights --query registrationState -o tsv` says `Registered`, then run **Prod deploy** by hand (and a QA deploy) so both copies get their Application Insights (`docs/OBSERVABILITY.md`). Until then prod and QA run without telemetry (the deploys only warn).
 - **Before the MVP release (E13-F07, reminder on issue #470)**: replace the sign-in secrets shared in chat on 2026-11-01: new Google client secret (delete the old one) and new `AUTH_SIGNING_KEY` for `qa` and `prod`, then redeploy.
 - Replace the `PROJECT_TOKEN` secret with a new classic token that has **only** `project` + `public_repo`, then delete the old token (the current one carries admin and delete-repo scopes).
@@ -353,6 +359,7 @@ Board: https://github.com/users/Roxkax/projects/2 (kept in sync by the `Project 
 | 2026-11-26 | The owner chose Sundays at 22:00 Europe/Lisbon year-round for production research and shared QA for E05-F03. |
 | 2026-11-27 | Rename every Codex chat as soon as its task is identified, using the feature key and name for backlog features and a descriptive title for other work. |
 | 2026-11-27 | **Shared QA for E05-F04 Live data API** (owner). |
+| 2026-12-04 | Start Sprint 6, Today and calendar, with E06-F01 Today (home). Deploy the feature PR to shared QA. |
 
 ## Open decisions
 
