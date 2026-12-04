@@ -442,6 +442,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/events/{id}/copies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetEventCopies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/eggs": {
         parameters: {
             query?: never;
@@ -681,7 +697,56 @@ export interface components {
         /** @enum {string} */
         EggKind: "TwoKm" | "FiveKm" | "SevenKm" | "TenKm" | "TwelveKm" | "AdventureSyncFiveKm" | "AdventureSyncTenKm" | "Route";
         /** @enum {string} */
+        EventAdvice: "Keep" | "Evolve" | "Transfer";
+        EventCatchCp: {
+            pokemon: components["schemas"]["LivePokemon"];
+            /** Format: int32 */
+            wildMax: null | number;
+            /** Format: int32 */
+            weatherBoostedMax: null | number;
+        };
+        EventCopy: {
+            /** Format: uuid */
+            id: string;
+            pokemon: components["schemas"]["LivePokemon"];
+            nickname: null | string;
+            /** Format: int32 */
+            cp: number;
+            /** Format: int32 */
+            attackIv: number;
+            /** Format: int32 */
+            defenseIv: number;
+            /** Format: int32 */
+            staminaIv: number;
+            advice: components["schemas"]["EventAdvice"];
+            evolveTo: null | components["schemas"]["LivePokemon"];
+            matchesPvpKeeper: boolean;
+        };
+        EventDetails: {
+            event: components["schemas"]["LiveCalendarEvent"];
+            catchCp: components["schemas"]["EventCatchCp"][];
+            moveStats: components["schemas"]["EventMoveStats"][];
+            research: components["schemas"]["LiveResearchTask"][];
+        };
+        /** @enum {string} */
         EventKind: "CommunityDay" | "SpotlightHour" | "RaidHour" | "RaidDay" | "MaxBattle" | "Season" | "Special";
+        EventMoveStats: {
+            formId: string;
+            moveId: string;
+            type: string;
+            /** Format: double */
+            raidPower: number;
+            /** Format: int32 */
+            raidDurationMs: number;
+            /** Format: int32 */
+            raidEnergyDelta: number;
+            /** Format: double */
+            pvpPower: number;
+            /** Format: int32 */
+            pvpEnergyDelta: number;
+            /** Format: int32 */
+            raidRank: null | number;
+        };
         /**
          * @description A version of a species in the family, for the evolution chain and the IV checker.
          * @example {
@@ -4058,7 +4123,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LiveCalendarEvent"];
+                    "application/json": components["schemas"]["EventDetails"];
                 };
             };
             /** @description Bad Request */
@@ -4076,6 +4141,35 @@ export interface operations {
                      *     }
                      */
                     "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetEventCopies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventCopy"][];
                 };
             };
             /** @description Not Found */

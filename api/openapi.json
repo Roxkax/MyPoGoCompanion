@@ -1246,7 +1246,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LiveCalendarEvent"
+                  "$ref": "#/components/schemas/EventDetails"
                 }
               }
             }
@@ -1271,6 +1271,48 @@
             "description": "Not Found"
           }
         }
+      }
+    },
+    "/events/{id}/copies": {
+      "get": {
+        "tags": [
+          "Live data"
+        ],
+        "operationId": "GetEventCopies",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EventCopy"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
       }
     },
     "/eggs": {
@@ -2047,6 +2089,135 @@
         ],
         "type": "string"
       },
+      "EventAdvice": {
+        "enum": [
+          "Keep",
+          "Evolve",
+          "Transfer"
+        ],
+        "type": "string"
+      },
+      "EventCatchCp": {
+        "required": [
+          "pokemon",
+          "wildMax",
+          "weatherBoostedMax"
+        ],
+        "type": "object",
+        "properties": {
+          "pokemon": {
+            "$ref": "#/components/schemas/LivePokemon"
+          },
+          "wildMax": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "weatherBoostedMax": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "EventCopy": {
+        "required": [
+          "id",
+          "pokemon",
+          "nickname",
+          "cp",
+          "attackIv",
+          "defenseIv",
+          "staminaIv",
+          "advice",
+          "evolveTo",
+          "matchesPvpKeeper"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pokemon": {
+            "$ref": "#/components/schemas/LivePokemon"
+          },
+          "nickname": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cp": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "attackIv": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "defenseIv": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "staminaIv": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "advice": {
+            "$ref": "#/components/schemas/EventAdvice"
+          },
+          "evolveTo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LivePokemon"
+              }
+            ]
+          },
+          "matchesPvpKeeper": {
+            "type": "boolean"
+          }
+        }
+      },
+      "EventDetails": {
+        "required": [
+          "event",
+          "catchCp",
+          "moveStats",
+          "research"
+        ],
+        "type": "object",
+        "properties": {
+          "event": {
+            "$ref": "#/components/schemas/LiveCalendarEvent"
+          },
+          "catchCp": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventCatchCp"
+            }
+          },
+          "moveStats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventMoveStats"
+            }
+          },
+          "research": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LiveResearchTask"
+            }
+          }
+        }
+      },
       "EventKind": {
         "enum": [
           "CommunityDay",
@@ -2058,6 +2229,58 @@
           "Special"
         ],
         "type": "string"
+      },
+      "EventMoveStats": {
+        "required": [
+          "formId",
+          "moveId",
+          "type",
+          "raidPower",
+          "raidDurationMs",
+          "raidEnergyDelta",
+          "pvpPower",
+          "pvpEnergyDelta",
+          "raidRank"
+        ],
+        "type": "object",
+        "properties": {
+          "formId": {
+            "type": "string"
+          },
+          "moveId": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "raidPower": {
+            "type": "number",
+            "format": "double"
+          },
+          "raidDurationMs": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "raidEnergyDelta": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pvpPower": {
+            "type": "number",
+            "format": "double"
+          },
+          "pvpEnergyDelta": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "raidRank": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
       },
       "FamilyMember": {
         "examples": [

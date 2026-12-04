@@ -10,7 +10,6 @@ afterEach(() => vi.unstubAllGlobals())
 
 // Every screen's address (decision 2026-11-01) → the screen it opens: its "Coming soon" heading and code.
 const screens: [string, string, string][] = [
-  ['/calendar/community-day-gible-2026-11-07', 'Event details', 'A3'],
   ['/eggs', 'Eggs & research', 'A4'],
   ['/battle/raids', 'Raid bosses', 'C1'],
   ['/battle/raids/mega-gengar', 'Raid boss', 'C2'],

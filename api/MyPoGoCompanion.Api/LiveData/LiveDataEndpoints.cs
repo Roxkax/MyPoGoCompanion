@@ -1,10 +1,13 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
+using MyPoGoCompanion.Api.Auth;
 using MyPoGoCompanion.Api.Pokedex;
 using MyPoGoCompanion.Data;
 using MyPoGoCompanion.Data.GameData;
 using MyPoGoCompanion.Data.LiveData;
 using MyPoGoCompanion.Data.Operations;
+using MyPoGoCompanion.Data.Users;
 using MyPoGoCompanion.Engine;
 
 namespace MyPoGoCompanion.Api.LiveData;
@@ -45,8 +48,14 @@ internal static class LiveDataEndpoints
             .WithName("GetCalendarEvent")
             .WithSummary("One published event, including past and upcoming events.")
             .WithDescription(ZoneDescription)
-            .Produces<LiveCalendarEvent>()
+            .Produces<EventDetails>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status404NotFound);
+
+        live.MapGet("/events/{id:guid}/copies", GetEventCopiesAsync)
+            .WithName("GetEventCopies")
+            .RequireAuthorization()
+            .Produces<EventCopy[]>()
             .Produces(StatusCodes.Status404NotFound);
 
         live.MapGet("/eggs", GetEggsAsync)
@@ -187,10 +196,97 @@ internal static class LiveDataEndpoints
         }
 
         var entry = await PublishedEvents(db).SingleOrDefaultAsync(e => e.Id == id, token);
-        return entry != null && clock.Resolve(entry) is { } schedule
-            ? Results.Ok(CalendarEvent(entry, schedule))
-            : Results.NotFound();
+        if (entry == null || clock.Resolve(entry) is not { } schedule)
+        {
+            return Results.NotFound();
+        }
+
+        var multipliers = await ReadMultipliersAsync(db, token, ResearchLevel, 30m, 35m);
+        var research = await db.ResearchTasks.AsNoTracking().Where(t => t.EventId == id && t.RemovedAt == null)
+            .Include(t => t.Rewards).ThenInclude(r => r.Form).ThenInclude(f => f.Species)
+            .OrderBy(t => t.TaskEn).ThenBy(t => t.Id).ToListAsync(token);
+        var moveForms = entry.Moves.Select(m => m.FormId).Distinct().ToArray();
+        var rankings = await db.RaidRankings.AsNoTracking().Where(r => moveForms.Contains(r.FormId)).ToListAsync(token);
+
+        return Results.Ok(new EventDetails(
+            CalendarEvent(entry, schedule),
+            [.. entry.Pokemon.OrderBy(p => p.SortOrder).ThenBy(p => p.FormId, StringComparer.Ordinal)
+                .Select(p => new EventCatchCp(Pokemon(p.Form), WildPerfectCp(entry.Kind, p.Form, 30m, multipliers), WildPerfectCp(entry.Kind, p.Form, 35m, multipliers)))],
+            [.. entry.Moves.OrderBy(m => m.MoveId, StringComparer.Ordinal).ThenBy(m => m.FormId, StringComparer.Ordinal)
+                .Select(m => new EventMoveStats(m.FormId, m.MoveId, m.Move.TypeId, m.Move.RaidPower, m.Move.RaidDurationMs,
+                    m.Move.RaidEnergyDelta, m.Move.PvpPower, m.Move.PvpEnergyDelta,
+                    rankings.Where(r => r.FormId == m.FormId && !r.IsShadow && r.AttackingTypeId == m.Move.TypeId
+                        && (r.FastMoveId == m.MoveId || r.ChargedMoveId == m.MoveId)).Select(r => (int?)r.Rank).SingleOrDefault()))],
+            [.. research.Select(t => new LiveResearchTask(t.Id, t.TaskEn, t.TaskPt, EventReference(entry),
+                [.. t.Rewards.OrderBy(r => r.Form.Dex).ThenBy(r => r.FormId, StringComparer.Ordinal)
+                    .Select(r => new LiveResearchReward(Pokemon(r.Form), r.ShinyAvailable, PerfectCp(r.Form, ResearchLevel, multipliers)))]))]));
     }
+
+    private static int? WildPerfectCp(EventKind kind, Form form, decimal level, IReadOnlyDictionary<decimal, double> multipliers) =>
+        kind is EventKind.RaidDay or EventKind.RaidHour or EventKind.MaxBattle
+            ? null
+            : PerfectCp(form, level, multipliers);
+
+    private static async Task<IResult> GetEventCopiesAsync(Guid id, ClaimsPrincipal user, HttpContext context,
+        AppDbContext db, CancellationToken token)
+    {
+        context.Response.Headers.CacheControl = "private, no-store";
+        var entry = await PublishedEvents(db).SingleOrDefaultAsync(e => e.Id == id, token);
+        if (entry == null)
+        {
+            return Results.NotFound();
+        }
+
+        var families = entry.Pokemon.Select(p => p.Form.Species.FamilyId)
+            .Concat(entry.Moves.Select(m => m.Form.Species.FamilyId)).Distinct().ToArray();
+        var userId = AccessTokens.UserId(user);
+        var copies = await db.CollectionPokemon.AsNoTracking()
+            .Where(p => p.UserId == userId && families.Contains(p.Form.Species.FamilyId))
+            .Include(p => p.Form).ThenInclude(f => f.Species)
+            .OrderBy(p => p.Form.Dex).ThenByDescending(p => p.Cp).ThenBy(p => p.Id).ToListAsync(token);
+        if (copies.Count == 0)
+        {
+            return Results.Ok(Array.Empty<EventCopy>());
+        }
+
+        var dex = copies.Select(p => p.Form.Dex).Distinct().ToArray();
+        var boxes = await db.PvpKeeperBoxes.AsNoTracking().Where(b => dex.Contains(b.Dex)).ToListAsync(token);
+        var evolutions = await db.Evolutions.AsNoTracking().Where(e => families.Contains(e.FromForm.Species.FamilyId)).ToListAsync(token);
+        var seen = new HashSet<(string Form, Alignment Alignment, string? Gender, string? Fast, string? Charged1, string? Charged2, Ivs Ivs, decimal Level, int Cp)>();
+        var evolutionMoves = entry.Moves.Where(move =>
+            move.HowEn?.TrimStart().StartsWith("Evolve ", StringComparison.OrdinalIgnoreCase) == true)
+            .OrderBy(move => move.FormId, StringComparer.Ordinal).ThenBy(move => move.MoveId, StringComparer.Ordinal).ToArray();
+        var rows = copies.Select(copy =>
+        {
+            var ivs = new Ivs(copy.AttackIv, copy.DefenseIv, copy.StaminaIv);
+            var matchingBoxes = ivs.IsValid ? boxes.Where(b => b.Dex == copy.Form.Dex &&
+                Appraisal.Bar(ivs.Attack) >= b.AttackBarMin && Appraisal.Bar(ivs.Attack) <= b.AttackBarMax &&
+                Appraisal.Bar(ivs.Defense) >= b.DefenseBarMin && Appraisal.Bar(ivs.Defense) <= b.DefenseBarMax &&
+                Appraisal.Bar(ivs.Stamina) >= b.StaminaBarMin && Appraisal.Bar(ivs.Stamina) <= b.StaminaBarMax).ToArray() : [];
+            var keeper = matchingBoxes.Length > 0;
+            var target = evolutionMoves.FirstOrDefault(m => CanEvolve(copy.FormId, m.FormId, copy.Gender, evolutions, []));
+            var protectedCopy = copy.IsFavourite || copy.IsShiny || copy.IsLucky || copy.Alignment != Alignment.Normal ||
+                copy.Form.Species.Category != SpeciesCategory.None || copy.Form.Kind != FormKind.Base ||
+                copy.Form.CanDynamax || copy.Form.CanGigantamax || ivs == Ivs.Perfect ||
+                entry.Moves.Any(m => m.FormId == copy.FormId && (m.MoveId == copy.FastMoveId ||
+                    m.MoveId == copy.ChargedMove1Id || m.MoveId == copy.ChargedMove2Id));
+            var duplicate = !seen.Add((copy.FormId, copy.Alignment, copy.Gender, copy.FastMoveId,
+                copy.ChargedMove1Id, copy.ChargedMove2Id, ivs, copy.Level, copy.Cp));
+            var canTransfer = duplicate && !protectedCopy && !keeper && ivs.IsValid && copy.Nickname == null;
+            var worthEvolving = target != null && copy.Alignment != Alignment.Shadow && !copy.IsFavourite && ivs.IsValid &&
+                (matchingBoxes.Any(b => b.JudgedBy.Contains(target.FormId)) ||
+                    ivs.Attack >= 14 && ivs.Defense >= 14 && ivs.Stamina >= 14);
+            var action = canTransfer ? EventAdvice.Transfer : worthEvolving ? EventAdvice.Evolve : EventAdvice.Keep;
+            return new EventCopy(copy.Id, Pokemon(copy.Form), copy.Nickname, copy.Cp, ivs.Attack, ivs.Defense,
+                ivs.Stamina, action, action == EventAdvice.Evolve ? Pokemon(target!.Form) : null, keeper);
+        });
+        return Results.Ok(rows.ToArray());
+    }
+
+    private static bool CanEvolve(string from, string to, string? gender, List<Evolution> evolutions, HashSet<string> visited) =>
+        visited.Add(from) && evolutions.Any(edge => edge.FromFormId == from &&
+            (edge.Gender == null || edge.Gender == gender) &&
+            (edge.ToFormId == to || CanEvolve(edge.ToFormId, to, gender, evolutions, visited)));
 
     private static async Task<IResult> GetEggsAsync(string? timeZone, AppDbContext db, TimeProvider time, CancellationToken token)
     {

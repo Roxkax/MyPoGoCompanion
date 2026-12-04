@@ -8,6 +8,7 @@ import { battleSections, filterSections } from '../layout/nav'
 import { DetailScreen, TabScreen, type BackTarget, type Sections } from '../layout/Screen'
 import { AllChangesScreen } from '../screens/AllChangesScreen'
 import { CalendarScreen } from '../screens/calendar/CalendarScreen'
+import { EventScreen } from '../screens/calendar/EventScreen'
 import { CallbackRoute } from '../screens/CallbackRoute'
 import { ComingSoon } from '../screens/ComingSoon'
 import { DesignScreen } from '../screens/DesignScreen'
@@ -83,11 +84,10 @@ export function appRoutes(environment: AppEnvironment): RouteObject[] {
       title: 'calendar',
       data: live,
     }),
-    screen(
-      'calendar/:event',
-      detail(calendar, 'event', soon('event', 'A3', 'E06-F03 Event details')),
-      { title: 'event', data: live },
-    ),
+    screen('calendar/:event', detail(calendar, 'event', <EventScreen />), {
+      title: 'event',
+      data: live,
+    }),
     screen('eggs', detail(today, 'eggs', soon('eggs', 'A4', 'E06-F04 Eggs & research')), {
       title: 'eggs',
       data: live,

@@ -109,12 +109,51 @@ public sealed class LiveDataTests(PostgresFixture postgres)
 
         await using var api = new ApiFactory(database, clock: new FixedClock(_now));
         using var client = api.CreateClient();
-        var detail = await GetAsync<LiveCalendarEvent>(client, $"/events/{id}?timeZone=Asia%2FTokyo");
-        Assert.Equal(id, detail.Id);
-        Assert.Equal(TimeSpan.FromHours(9), detail.Schedule.StartsAt.Offset);
-        Assert.Equal("EARTH_POWER", Assert.Single(detail.Moves).MoveId);
+        var detail = await GetAsync<EventDetails>(client, $"/events/{id}?timeZone=Asia%2FTokyo");
+        Assert.Equal(id, detail.Event.Id);
+        Assert.Equal(TimeSpan.FromHours(9), detail.Event.Schedule.StartsAt.Offset);
+        Assert.Equal("EARTH_POWER", Assert.Single(detail.Event.Moves).MoveId);
+        Assert.Equal("Catch 15 Gible", Assert.Single(detail.Research).TaskEn);
+        Assert.Equal(635, Assert.Single(detail.Research[0].Rewards).PerfectCp);
+        Assert.NotNull(Assert.Single(detail.CatchCp).WildMax);
+        Assert.Equal("ground", Assert.Single(detail.MoveStats).Type);
         using var hidden = await client.GetAsync(new Uri($"/events/{removed.Id}", UriKind.Relative), Ct);
         Assert.Equal(HttpStatusCode.NotFound, hidden.StatusCode);
+    }
+
+    [Fact]
+    public async Task EventCopies_ArePrivateAndScopedToTheSignedInPlayer()
+    {
+        var database = await SeedAsync();
+        await using var db = PostgresFixture.CreateContext(database);
+        var ash = await db.Users.SingleAsync(Ct);
+        ash.GoogleSubject = "google-ash@example.test";
+        await db.SaveChangesAsync(Ct);
+        var id = await db.Events.Where(e => e.Key == "event/community-day-gible-2026-11").Select(e => e.Id).SingleAsync(Ct);
+        var google = new FakeGoogle().Add("ash", "ash@example.test", "Ash").Add("misty", "misty@example.test", "Misty");
+        await using var api = new ApiFactory(database, google);
+        using var client = api.CreateClient();
+        var path = new Uri($"/events/{id}/copies", UriKind.Relative);
+        using var anonymous = await client.GetAsync(path, Ct);
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+
+        async Task<EventCopy[]> CopiesFor(string code)
+        {
+            using var login = await client.PostAsJsonAsync("/auth/google",
+                new { code, codeVerifier = new string('v', 64), redirectUri = ApiFactory.WebOrigin + "/auth/callback" }, Ct);
+            login.EnsureSuccessStatusCode();
+            var session = (await login.Content.ReadFromJsonAsync<MyPoGoCompanion.Api.Auth.SessionResponse>(_json, Ct))!;
+            client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", session.AccessToken);
+            using var response = await client.GetAsync(path, Ct);
+            response.EnsureSuccessStatusCode();
+            Assert.True(response.Headers.CacheControl?.NoStore);
+            return (await response.Content.ReadFromJsonAsync<EventCopy[]>(_json, Ct))!;
+        }
+
+        var copies = await CopiesFor("ash");
+        Assert.Contains(copies, c => c.Advice == EventAdvice.Evolve && c.EvolveTo?.FormId == "garchomp");
+        Assert.Equal(EventAdvice.Keep, Assert.Single(copies, c => c.Pokemon.FormId == "garchomp").Advice);
+        Assert.Empty(await CopiesFor("misty"));
     }
 
     [Fact]

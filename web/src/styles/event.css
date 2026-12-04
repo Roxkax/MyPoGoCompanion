@@ -1,0 +1,46 @@
+.event-details {
+  max-width: 1080px;
+}
+.event-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.event-hero h1 {
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+.event-hero p {
+  margin: 8px 0;
+}
+.event-sections {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+.event-sections h2 {
+  font-size: 1.1rem;
+  margin: 16px 0 8px;
+}
+.event-list {
+  list-style: none;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.event-list > li + li {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  margin-top: 10px;
+}
+.event-pokemon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-end: 8px;
+}
+@media (min-width: 900px) {
+  .event-sections {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
