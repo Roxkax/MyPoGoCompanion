@@ -82,7 +82,7 @@ public sealed class LiveDataEndpointsTests
         var owner = await db.Users.Select(u => u.Id).SingleAsync(Ct);
         const string path = "/events/{id:guid}/copies";
         var copies = await ReadAsync<EventCopy[]>(app, path, "", id, owner);
-        Assert.All(copies, copy => Assert.Contains(copy.Pokemon.FormId, new[] { "gible", "gabite", "garchomp" }));
+        Assert.All(copies, copy => Assert.True(copy.Pokemon.FormId is "gible" or "gabite" or "garchomp"));
         Assert.Contains(copies, copy => copy.Advice == EventAdvice.Evolve && copy.EvolveTo?.FormId == "garchomp");
         Assert.Equal(EventAdvice.Keep, Assert.Single(copies, copy => copy.Pokemon.FormId == "garchomp").Advice);
         Assert.Empty(await ReadAsync<EventCopy[]>(app, path, "", id, Guid.NewGuid()));
