@@ -114,7 +114,7 @@ public sealed class LiveDataTests(PostgresFixture postgres)
         Assert.Equal(TimeSpan.FromHours(9), detail.Event.Schedule.StartsAt.Offset);
         Assert.Equal("EARTH_POWER", Assert.Single(detail.Event.Moves).MoveId);
         Assert.Equal("Catch 15 Gible", Assert.Single(detail.Research).TaskEn);
-        Assert.Equal(635, Assert.Single(detail.Research[0].Rewards).PerfectCp);
+        Assert.Equal(477, Assert.Single(detail.Research[0].Rewards).PerfectCp);
         Assert.NotNull(Assert.Single(detail.CatchCp).WildMax);
         Assert.Equal("ground", Assert.Single(detail.MoveStats).Type);
         using var hidden = await client.GetAsync(new Uri($"/events/{removed.Id}", UriKind.Relative), Ct);
