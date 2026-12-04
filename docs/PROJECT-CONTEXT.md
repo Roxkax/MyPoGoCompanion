@@ -107,7 +107,8 @@ Board: https://github.com/users/Roxkax/projects/2 (kept in sync by the `Project 
 
 | Feature | Status | PRs | Notes |
 |---|---|---|---|
-| E06-F01 Today (home) | Ready for review | [Feature PR](https://github.com/Roxkax/MyPoGoCompanion/pulls?q=is%3Apr+head%3Acodex%2Fe06-f01-today-home) | Issues #289–#297. Today shows current raid and Max Battle rotations, live and upcoming events, egg pools and Field Research. Local smoke, 116 PostgreSQL integration tests and 12 phone/desktop browser checks passed. Shared QA selected for owner review. |
+| E06-F01 Today (home) | **Done** 2026-12-04 | #982 | Issues #289–#297. Today shows current raid and Max Battle rotations, live and upcoming events, egg pools and Field Research. Local smoke, 116 PostgreSQL integration tests and 12 phone/desktop browser checks passed. Shared QA selected for owner review. |
+| E06-F02 Calendar | Ready for review | [Feature PR](https://github.com/Roxkax/MyPoGoCompanion/pulls?q=is%3Apr+head%3Acodex%2Fe06-f02-calendar) | Issues #298–#304. Local-day agenda for events, raid and Max Battle rotations with category filters. Local smoke, 11 live-data PostgreSQL integration tests and 16 phone/desktop browser checks passed. Shared QA selected for owner review. |
 
 ### Other work done
 
@@ -360,6 +361,7 @@ Board: https://github.com/users/Roxkax/projects/2 (kept in sync by the `Project 
 | 2026-11-27 | Rename every Codex chat as soon as its task is identified, using the feature key and name for backlog features and a descriptive title for other work. |
 | 2026-11-27 | **Shared QA for E05-F04 Live data API** (owner). |
 | 2026-12-04 | Start Sprint 6, Today and calendar, with E06-F01 Today (home). Deploy the feature PR to shared QA. |
+| 2026-12-04 | Deploy E06-F02 Calendar to shared QA for owner testing. |
 
 ## Open decisions
 

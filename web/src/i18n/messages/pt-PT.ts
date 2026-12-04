@@ -8,6 +8,23 @@ import type { en } from './en'
 type Messages<T> = { [K in keyof T]: T[K] extends string ? string : Messages<T[K]> }
 
 export const ptPT: Messages<typeof en> = {
+  calendar: {
+    filter: 'Filtro do calendário',
+    all: 'Tudo',
+    raids: 'Reides',
+    max: 'Batalhas Max',
+    events: 'Eventos',
+    now: 'Agora',
+    empty: 'Sem entradas para este filtro nos próximos 31 dias.',
+    ends: 'Fim do evento',
+    CommunityDay: 'Dia Comunitário',
+    SpotlightHour: 'Hora do Pokémon em destaque',
+    RaidHour: 'Hora do Reide',
+    RaidDay: 'Dia de Reides',
+    MaxBattle: 'Batalha Max',
+    Season: 'Temporada',
+    Special: 'Evento',
+  },
   today: {
     raids: 'Reides agora',
     allBosses: 'Todos os chefes de reide',

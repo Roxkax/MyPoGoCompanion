@@ -1,0 +1,59 @@
+.calendar-agenda {
+  max-width: 960px;
+}
+.calendar-agenda > .ui-seg {
+  width: fit-content;
+  max-width: 100%;
+}
+.calendar-agenda h2 {
+  font-size: 1rem;
+  margin: 20px 0 6px;
+}
+.calendar-list {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: var(--radius-l);
+  padding: 0 12px;
+}
+.calendar-row {
+  display: grid;
+  grid-template-columns: minmax(70px, 16%) minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  color: var(--text);
+  text-decoration: none;
+}
+.calendar-row + .calendar-row {
+  border-top: 1px solid var(--line);
+}
+.calendar-body {
+  display: grid;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+.calendar-body small {
+  color: var(--accent);
+  font-weight: 700;
+}
+.calendar-notes,
+.calendar-time {
+  font-size: 0.82rem;
+  color: var(--text-2);
+}
+.calendar-pictures {
+  display: flex;
+}
+@media (max-width: 600px) {
+  .calendar-pictures > :nth-child(n + 3) {
+    display: none;
+  }
+  .calendar-row {
+    gap: 6px;
+  }
+}
+.calendar-time {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}

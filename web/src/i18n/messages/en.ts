@@ -2,6 +2,23 @@
 // fails otherwise. Plurals use i18next's suffixes: key_one, key_other.
 
 export const en = {
+  calendar: {
+    filter: 'Calendar filter',
+    all: 'All',
+    raids: 'Raids',
+    max: 'Max Battles',
+    events: 'Events',
+    now: 'Now',
+    empty: 'No entries for this filter in the next 31 days.',
+    ends: 'Event ends',
+    CommunityDay: 'Community Day',
+    SpotlightHour: 'Spotlight Hour',
+    RaidHour: 'Raid Hour',
+    RaidDay: 'Raid Day',
+    MaxBattle: 'Max Battle',
+    Season: 'Season',
+    Special: 'Event',
+  },
   today: {
     raids: 'Raids now',
     allBosses: 'All raid bosses',

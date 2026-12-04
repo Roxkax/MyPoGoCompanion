@@ -7,6 +7,7 @@ import { AppShell, type ScreenHandle } from '../layout/AppShell'
 import { battleSections, filterSections } from '../layout/nav'
 import { DetailScreen, TabScreen, type BackTarget, type Sections } from '../layout/Screen'
 import { AllChangesScreen } from '../screens/AllChangesScreen'
+import { CalendarScreen } from '../screens/calendar/CalendarScreen'
 import { CallbackRoute } from '../screens/CallbackRoute'
 import { ComingSoon } from '../screens/ComingSoon'
 import { DesignScreen } from '../screens/DesignScreen'
@@ -78,7 +79,7 @@ export function appRoutes(environment: AppEnvironment): RouteObject[] {
   const children: RouteObject[] = [
     // A. Today
     { index: true, element: <TodayScreen />, handle: { data: live } satisfies ScreenHandle },
-    screen('calendar', detail(today, 'calendar', soon('calendar', 'A2', 'E06-F02 Calendar')), {
+    screen('calendar', detail(today, 'calendar', <CalendarScreen />), {
       title: 'calendar',
       data: live,
     }),
