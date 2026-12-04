@@ -108,7 +108,8 @@ Board: https://github.com/users/Roxkax/projects/2 (kept in sync by the `Project 
 | Feature | Status | PRs | Notes |
 |---|---|---|---|
 | E06-F01 Today (home) | **Done** 2026-12-04 | #982 | Issues #289–#297. Today shows current raid and Max Battle rotations, live and upcoming events, egg pools and Field Research. Local smoke, 116 PostgreSQL integration tests and 12 phone/desktop browser checks passed. Shared QA selected for owner review. |
-| E06-F02 Calendar | Ready for review | [Feature PR](https://github.com/Roxkax/MyPoGoCompanion/pulls?q=is%3Apr+head%3Acodex%2Fe06-f02-calendar) | Issues #298–#304. Local-day agenda for events, raid and Max Battle rotations with category filters. Local smoke, 11 live-data PostgreSQL integration tests and 16 phone/desktop browser checks passed. Shared QA selected for owner review. |
+| E06-F02 Calendar | **Done** 2026-12-04 | #983 | Issues #298–#304. Local-day agenda for events, raid and Max Battle rotations with category filters. Local smoke, 11 live-data PostgreSQL integration tests and 16 phone/desktop browser checks passed. Shared QA selected for owner review. |
+| E06-F03 Event details | In progress | — | Issues #305–#311. Added the public event lookup for direct links from Today and Calendar. All 12 live-data PostgreSQL integration tests passed. The A3 screen and personal collection advice are pending. |
 
 ### Other work done
 

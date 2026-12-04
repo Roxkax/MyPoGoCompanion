@@ -98,6 +98,26 @@ public sealed class LiveDataTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task EventById_ResolvesThePlayersClockAndHidesRemovedEvents()
+    {
+        var database = await SeedAsync();
+        await using var db = PostgresFixture.CreateContext(database);
+        var removed = Event("removed", "Hidden", Wall(-3), Wall(-1), removed: true);
+        db.Events.Add(removed);
+        await db.SaveChangesAsync(Ct);
+        var id = await db.Events.Where(e => e.Key == "event/community-day-gible-2026-11").Select(e => e.Id).SingleAsync(Ct);
+
+        await using var api = new ApiFactory(database, clock: new FixedClock(_now));
+        using var client = api.CreateClient();
+        var detail = await GetAsync<LiveCalendarEvent>(client, $"/events/{id}?timeZone=Asia%2FTokyo");
+        Assert.Equal(id, detail.Id);
+        Assert.Equal(TimeSpan.FromHours(9), detail.Schedule.StartsAt.Offset);
+        Assert.Equal("EARTH_POWER", Assert.Single(detail.Moves).MoveId);
+        using var hidden = await client.GetAsync(new Uri($"/events/{removed.Id}", UriKind.Relative), Ct);
+        Assert.Equal(HttpStatusCode.NotFound, hidden.StatusCode);
+    }
+
+    [Fact]
     public async Task LatestSuccessfulSnapshot_KeepsDatesAndAdminFixes_AndFiltersSupersededEntries()
     {
         var database = await SeedAsync();

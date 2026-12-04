@@ -41,6 +41,14 @@ internal static class LiveDataEndpoints
             .Produces<LiveCalendarEvent[]>()
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
+        live.MapGet("/events/{id:guid}", GetEventAsync)
+            .WithName("GetCalendarEvent")
+            .WithSummary("One published event, including past and upcoming events.")
+            .WithDescription(ZoneDescription)
+            .Produces<LiveCalendarEvent>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status404NotFound);
+
         live.MapGet("/eggs", GetEggsAsync)
             .WithName("GetEggPools")
             .WithSummary("Current egg pool entries and their 100% hatch CP.")
@@ -142,28 +150,46 @@ internal static class LiveDataEndpoints
         // The stored wall clock and the player's wall clock can differ by more than a day across the date line.
         var earliest = DateOnly.FromDayNumber(Math.Max(0, first.DayNumber - 2)).ToDateTime(TimeOnly.MinValue);
         var latest = DateOnly.FromDayNumber(Math.Min(DateOnly.MaxValue.DayNumber, last.DayNumber + 2)).ToDateTime(TimeOnly.MaxValue);
-        var events = await db.Events.AsNoTracking().AsSingleQuery()
-            .Where(e => e.RemovedAt == null && e.StartsAt <= latest &&
-                (e.EndsAt > earliest || e.EndsAt == null && e.StartsAt >= earliest))
-            .Include(e => e.Pokemon).ThenInclude(p => p.Form).ThenInclude(f => f.Species)
-            .Include(e => e.Moves).ThenInclude(m => m.Form).ThenInclude(f => f.Species)
-            .Include(e => e.Moves).ThenInclude(m => m.Move)
-            .Include(e => e.Bonuses)
+        var events = await PublishedEvents(db)
+            .Where(e => e.StartsAt <= latest && (e.EndsAt > earliest || e.EndsAt == null && e.StartsAt >= earliest))
             .ToListAsync(token);
 
         var result = (from entry in events
                       let schedule = clock.Resolve(entry)
                       where schedule != null && clock.Overlaps(schedule, first, last)
                       orderby schedule.StartsAt, entry.Id
-                      select new LiveCalendarEvent(
-                          entry.Id, entry.Kind, entry.NameEn, entry.NamePt, entry.SummaryEn, entry.SummaryPt, schedule,
-                          [.. entry.Pokemon.OrderBy(p => p.SortOrder).ThenBy(p => p.FormId, StringComparer.Ordinal)
-                              .Select(p => new LiveEventPokemon(Pokemon(p.Form), p.Shiny))],
-                          [.. entry.Moves.OrderBy(m => m.MoveId, StringComparer.Ordinal).ThenBy(m => m.FormId, StringComparer.Ordinal)
-                              .Select(m => new LiveEventMove(Pokemon(m.Form), m.MoveId, m.Move.NameEn, m.Move.NamePt, m.HowEn, m.HowPt))],
-                          [.. entry.Bonuses.OrderBy(b => b.SortOrder).Select(b => new LiveEventBonus(b.TextEn, b.TextPt))]))
+                      select CalendarEvent(entry, schedule))
             .ToArray();
         return Results.Ok(result);
+    }
+
+    private static IQueryable<GameEvent> PublishedEvents(AppDbContext db) =>
+        db.Events.AsNoTracking().AsSingleQuery().Where(e => e.RemovedAt == null)
+            .Include(e => e.Pokemon).ThenInclude(p => p.Form).ThenInclude(f => f.Species)
+            .Include(e => e.Moves).ThenInclude(m => m.Form).ThenInclude(f => f.Species)
+            .Include(e => e.Moves).ThenInclude(m => m.Move)
+            .Include(e => e.Bonuses);
+
+    private static LiveCalendarEvent CalendarEvent(GameEvent entry, LiveSchedule schedule) =>
+        new LiveCalendarEvent(
+            entry.Id, entry.Kind, entry.NameEn, entry.NamePt, entry.SummaryEn, entry.SummaryPt, schedule,
+            [.. entry.Pokemon.OrderBy(p => p.SortOrder).ThenBy(p => p.FormId, StringComparer.Ordinal)
+                .Select(p => new LiveEventPokemon(Pokemon(p.Form), p.Shiny))],
+            [.. entry.Moves.OrderBy(m => m.MoveId, StringComparer.Ordinal).ThenBy(m => m.FormId, StringComparer.Ordinal)
+                .Select(m => new LiveEventMove(Pokemon(m.Form), m.MoveId, m.Move.NameEn, m.Move.NamePt, m.HowEn, m.HowPt))],
+            [.. entry.Bonuses.OrderBy(b => b.SortOrder).Select(b => new LiveEventBonus(b.TextEn, b.TextPt))]);
+
+    private static async Task<IResult> GetEventAsync(Guid id, string? timeZone, AppDbContext db, CancellationToken token)
+    {
+        if (!TryGetClock(timeZone, out var clock))
+        {
+            return InvalidZone();
+        }
+
+        var entry = await PublishedEvents(db).SingleOrDefaultAsync(e => e.Id == id, token);
+        return entry != null && clock.Resolve(entry) is { } schedule
+            ? Results.Ok(CalendarEvent(entry, schedule))
+            : Results.NotFound();
     }
 
     private static async Task<IResult> GetEggsAsync(string? timeZone, AppDbContext db, TimeProvider time, CancellationToken token)
