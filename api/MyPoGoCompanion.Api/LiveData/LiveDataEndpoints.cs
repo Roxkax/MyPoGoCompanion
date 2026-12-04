@@ -50,13 +50,14 @@ internal static class LiveDataEndpoints
             .WithDescription(ZoneDescription)
             .Produces<EventDetails>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
-            .Produces(StatusCodes.Status404NotFound);
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         live.MapGet("/events/{id:guid}/copies", GetEventCopiesAsync)
             .WithName("GetEventCopies")
             .RequireAuthorization()
             .Produces<EventCopy[]>()
-            .Produces(StatusCodes.Status404NotFound);
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         live.MapGet("/eggs", GetEggsAsync)
             .WithName("GetEggPools")

@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Builder;
@@ -55,6 +56,37 @@ public sealed class LiveDataEndpointsTests
         Assert.True(featured.Shiny);
         Assert.Equal("EARTH_POWER", Assert.Single(communityDay.Moves).MoveId);
         Assert.Equal("3× catch Stardust", communityDay.Bonuses[0].TextEn);
+    }
+
+    [Fact]
+    public async Task EventDetail_ReadsUpcomingResearchAndUsesWildCatchLevels()
+    {
+        await using var db = await SampleAsync();
+        await using var app = BuildApi(db);
+        var id = await db.Events.Where(e => e.Kind == EventKind.CommunityDay).Select(e => e.Id).SingleAsync(Ct);
+        const string path = "/events/{id:guid}";
+        var detail = await ReadAsync<EventDetails>(app, path, "?timeZone=Europe%2FLisbon", id);
+        Assert.Equal(954, Assert.Single(detail.CatchCp).WildMax);
+        Assert.Equal(477, Assert.Single(Assert.Single(detail.Research).Rewards).PerfectCp);
+        Assert.Equal("ground", Assert.Single(detail.MoveStats).Type);
+        Assert.Equal(StatusCodes.Status404NotFound, (await CallAsync(app, path, "", Guid.Empty)).Status);
+        Assert.Equal(StatusCodes.Status400BadRequest, (await CallAsync(app, path, "?timeZone=invalid", id)).Status);
+    }
+
+    [Fact]
+    public async Task EventCopies_IncludeOnlyMatchingFamiliesAndPreserveProtectedCopies()
+    {
+        await using var db = await SampleAsync();
+        await using var app = BuildApi(db);
+        var id = await db.Events.Where(e => e.Kind == EventKind.CommunityDay).Select(e => e.Id).SingleAsync(Ct);
+        var owner = await db.Users.Select(u => u.Id).SingleAsync(Ct);
+        const string path = "/events/{id:guid}/copies";
+        var copies = await ReadAsync<EventCopy[]>(app, path, "", id, owner);
+        Assert.All(copies, copy => Assert.Contains(copy.Pokemon.FormId, new[] { "gible", "gabite", "garchomp" }));
+        Assert.Contains(copies, copy => copy.Advice == EventAdvice.Evolve && copy.EvolveTo?.FormId == "garchomp");
+        Assert.Equal(EventAdvice.Keep, Assert.Single(copies, copy => copy.Pokemon.FormId == "garchomp").Advice);
+        Assert.Empty(await ReadAsync<EventCopy[]>(app, path, "", id, Guid.NewGuid()));
+        Assert.Equal(StatusCodes.Status404NotFound, (await CallAsync(app, path, "", Guid.NewGuid(), owner)).Status);
     }
 
     [Fact]
@@ -148,14 +180,14 @@ public sealed class LiveDataEndpointsTests
         return app;
     }
 
-    private static async Task<T> ReadAsync<T>(WebApplication app, string path, string query = "")
+    private static async Task<T> ReadAsync<T>(WebApplication app, string path, string query = "", Guid? id = null, Guid? user = null)
     {
-        var (status, body) = await CallAsync(app, path, query);
+        var (status, body) = await CallAsync(app, path, query, id, user);
         Assert.Equal(StatusCodes.Status200OK, status);
         return Assert.IsType<T>(JsonSerializer.Deserialize<T>(body, _json));
     }
 
-    private static async Task<(int Status, byte[] Json)> CallAsync(WebApplication app, string path, string query)
+    private static async Task<(int Status, byte[] Json)> CallAsync(WebApplication app, string path, string query, Guid? id = null, Guid? user = null)
     {
         var route = Assert.Single(((IEndpointRouteBuilder)app).DataSources.SelectMany(s => s.Endpoints).OfType<RouteEndpoint>(),
             endpoint => endpoint.RoutePattern.RawText == path);
@@ -164,6 +196,16 @@ public sealed class LiveDataEndpointsTests
         var context = new DefaultHttpContext { RequestServices = scope.ServiceProvider, RequestAborted = Ct };
         context.Request.Method = HttpMethods.Get;
         context.Request.Path = path;
+        if (id is not null)
+        {
+            context.Request.RouteValues["id"] = id.Value.ToString();
+        }
+
+        if (user is not null)
+        {
+            context.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", user.Value.ToString())], "Test"));
+        }
+
         context.Request.QueryString = new QueryString(query);
         context.Response.Body = body;
         await route.RequestDelegate!(context);
