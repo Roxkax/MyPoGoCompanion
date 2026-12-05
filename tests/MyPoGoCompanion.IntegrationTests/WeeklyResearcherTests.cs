@@ -58,7 +58,8 @@ public sealed class WeeklyResearcherTests(PostgresFixture postgres)
         Assert.Equal(1, await Run());
         await db.Entry(ev).ReloadAsync(ct);
         Assert.Equal("Updated event", ev.NameEn);
-        var last = await db.JobRuns.OrderByDescending(r => r.StartedAt).FirstAsync(ct);
+        var last = await db.JobRuns.Where(r => r.Job == JobKind.AiResearcher)
+            .OrderByDescending(r => r.StartedAt).FirstAsync(ct);
         Assert.Equal(JobStatus.Failed, last.Status);
         Assert.Contains("costUsd", last.Summary, StringComparison.Ordinal);
     }
