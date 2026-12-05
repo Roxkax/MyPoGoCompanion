@@ -21,7 +21,8 @@ test('Calendar opens from Today and requests local calendar days', async ({ page
 test('filters the agenda and returns from event details to the same selection', async ({
   page,
 }) => {
-  const instant = Date.now()
+  const instant = Date.parse('2026-12-05T12:00:00Z')
+  await page.clock.setFixedTime(instant)
   const at = (hours: number) => new Date(instant + hours * 3600000).toISOString()
   const event = {
     id: 'raid-hour',
