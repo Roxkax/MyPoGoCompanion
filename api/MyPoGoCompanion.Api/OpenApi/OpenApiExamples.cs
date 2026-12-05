@@ -98,6 +98,15 @@ internal static class OpenApiExamples
     private static readonly LiveEventBonus _liveBonus = new("3× catch Stardust", "3× Poeira Estelar por captura");
     private static readonly LiveResearchReward _liveReward = new(_liveGible, ShinyAvailable: true, 477);
 
+    private static readonly LiveCalendarEvent _liveEvent = new LiveCalendarEvent(_liveCommunityDay.Id, EventKind.CommunityDay, _liveCommunityDay.NameEn, _liveCommunityDay.NamePt,
+            "Evolve Gabite for Garchomp with Earth Power", "Evolui Gabite para ter Garchomp com Poder da Terra",
+            new LiveSchedule(new DateTimeOffset(2026, 11, 7, 14, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 11, 7, 17, 0, 0, TimeSpan.Zero)),
+            [_liveFeatured], [_liveMove], [_liveBonus]);
+    private static readonly EventCatchCp _eventCatchCp = new(_liveGible, 954, 1033);
+    private static readonly EventMoveStats _eventMoveStats = new("garchomp", "EARTH_POWER", "ground", 100, 3500, -50, 90, -50, 12);
+    private static readonly LiveResearchTask _eventResearch = new(Guid.Parse("39298b53-4d15-43b7-89bb-3d35dc20c7e1"),
+        "Catch 15 Gible", "Apanha 15 Gible", _liveCommunityDay, [_liveReward]);
+
     private static readonly Dictionary<Type, object> _examples = new()
     {
         [typeof(HealthResponse)] = new HealthResponse(
@@ -164,10 +173,12 @@ internal static class OpenApiExamples
         [typeof(LiveRaidBoss)] = _liveRaid,
         [typeof(MaxBattleRotations)] = new MaxBattleRotations([_liveMax], []),
         [typeof(LiveMaxBoss)] = _liveMax,
-        [typeof(LiveCalendarEvent)] = new LiveCalendarEvent(_liveCommunityDay.Id, EventKind.CommunityDay, _liveCommunityDay.NameEn, _liveCommunityDay.NamePt,
-            "Evolve Gabite for Garchomp with Earth Power", "Evolui Gabite para ter Garchomp com Poder da Terra",
-            new LiveSchedule(new DateTimeOffset(2026, 11, 7, 14, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 11, 7, 17, 0, 0, TimeSpan.Zero)),
-            [_liveFeatured], [_liveMove], [_liveBonus]),
+        [typeof(LiveCalendarEvent)] = _liveEvent,
+        [typeof(EventDetails)] = new EventDetails(_liveEvent, [_eventCatchCp], [_eventMoveStats], [_eventResearch]),
+        [typeof(EventCatchCp)] = _eventCatchCp,
+        [typeof(EventMoveStats)] = _eventMoveStats,
+        [typeof(EventCopy)] = new EventCopy(Guid.Parse("a05851a0-75b2-45cf-b2c9-222febcc32ce"),
+            _liveGible, null, 559, 0, 15, 14, EventAdvice.Evolve, _liveGarchomp, true),
         [typeof(LiveEventPokemon)] = _liveFeatured,
         [typeof(LiveEventMove)] = _liveMove,
         [typeof(LiveEventBonus)] = _liveBonus,

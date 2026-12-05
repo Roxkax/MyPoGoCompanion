@@ -78,3 +78,22 @@ public sealed record LiveResearchTask(Guid Id, string TaskEn, string? TaskPt, Li
 /// <param name="ShinyAvailable">Whether it can be shiny.</param>
 /// <param name="PerfectCp">100% IV encounter CP at level 15, or null when unavailable.</param>
 public sealed record LiveResearchReward(LivePokemon Pokemon, bool ShinyAvailable, int? PerfectCp);
+
+public sealed record EventDetails(
+    LiveCalendarEvent Event, IReadOnlyList<EventCatchCp> CatchCp, IReadOnlyList<EventMoveStats> MoveStats,
+    IReadOnlyList<LiveResearchTask> Research);
+
+public sealed record EventCatchCp(LivePokemon Pokemon, int? WildMax, int? WeatherBoostedMax);
+
+public sealed record EventMoveStats(string FormId, string MoveId, string Type, double RaidPower, int RaidDurationMs,
+    int RaidEnergyDelta, double PvpPower, int PvpEnergyDelta, int? RaidRank);
+
+public enum EventAdvice
+{
+    Keep,
+    Evolve,
+    Transfer,
+}
+
+public sealed record EventCopy(Guid Id, LivePokemon Pokemon, string? Nickname, int Cp, int AttackIv, int DefenseIv,
+    int StaminaIv, EventAdvice Advice, LivePokemon? EvolveTo, bool MatchesPvpKeeper);

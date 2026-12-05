@@ -21,7 +21,8 @@ test('Calendar opens from Today and requests local calendar days', async ({ page
 test('filters the agenda and returns from event details to the same selection', async ({
   page,
 }) => {
-  const instant = Date.now()
+  const instant = Date.parse('2026-12-05T12:00:00Z')
+  await page.clock.setFixedTime(instant)
   const at = (hours: number) => new Date(instant + hours * 3600000).toISOString()
   const event = {
     id: 'raid-hour',
@@ -62,3 +63,41 @@ test('filters the agenda and returns from event details to the same selection', 
   await page.getByRole('radio', { name: 'Events', exact: true }).click()
   await expect(page.getByRole('link', { name: /Snorunt hour/ })).toBeVisible()
 })
+
+test("an event deep link shows the event after reload", async ({ page }) => {
+  const id = "01960000-0000-7000-8000-000000000001";
+  await page.route(new RegExp("/events/" + id + "\\?"), (route) =>
+    route.fulfill({
+      json: {
+        event: {
+          id,
+          kind: "CommunityDay",
+          nameEn: "Gible Community Day",
+          schedule: {
+            startsAt: "2027-01-02T14:00:00Z",
+            endsAt: "2027-01-02T17:00:00Z",
+          },
+          bonuses: [{ textEn: "3× catch Stardust" }],
+          pokemon: [],
+          moves: [],
+        },
+        catchCp: [],
+        moveStats: [],
+        research: [],
+      },
+    }),
+  );
+  await page.goto("/calendar/" + id);
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Gible Community Day" }),
+  ).toBeVisible();
+  await expect(page.getByText("3× catch Stardust")).toBeVisible();
+  await expect(page.getByText("14:00", { exact: false }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your Pokémon" })).toHaveCount(
+    0,
+  );
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(page.viewportSize()!.width);
+});

@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using MyPoGoCompanion.Api.Auth;
 using MyPoGoCompanion.Api.Filters;
 using MyPoGoCompanion.Data.Operations;
@@ -209,9 +210,11 @@ public sealed partial class OpenApiTests(PostgresFixture postgres)
 
         // A Pokémon page: found (in a database with the development sample), unchanged with its ETag, and not found
         var seeded = await postgres.CreateDatabaseAsync(Ct);
+        Guid eventId;
         await using (var db = PostgresFixture.CreateContext(seeded))
         {
             await DevSeed.SeedAsync(db, DateTimeOffset.UtcNow, Ct);
+            eventId = await db.Events.Where(e => e.Key == "event/community-day-gible-2026-11").Select(e => e.Id).SingleAsync(Ct);
         }
 
         await using var withSample = new ApiFactory(seeded);
@@ -220,6 +223,12 @@ public sealed partial class OpenApiTests(PostgresFixture postgres)
         await Call(sampleClient, HttpMethod.Get, "/max-battles");
         await Call(sampleClient, HttpMethod.Get, "/events?days=14");
         await Call(sampleClient, HttpMethod.Get, "/events?days=0");
+        await Call(sampleClient, HttpMethod.Get, $"/events/{eventId}");
+        await Call(sampleClient, HttpMethod.Get, $"/events/{eventId}?timeZone=invalid");
+        await Call(sampleClient, HttpMethod.Get, $"/events/{Guid.Empty}");
+        await Call(sampleClient, HttpMethod.Get, $"/events/{eventId}/copies");
+        await Call(sampleClient, HttpMethod.Get, $"/events/{eventId}/copies", token: owner.AccessToken);
+        await Call(sampleClient, HttpMethod.Get, $"/events/{Guid.Empty}/copies", token: owner.AccessToken);
         await Call(sampleClient, HttpMethod.Get, "/eggs");
         await Call(sampleClient, HttpMethod.Get, "/research");
 

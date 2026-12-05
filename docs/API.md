@@ -28,6 +28,8 @@ These public endpoints accept an optional `timeZone` query parameter, for exampl
 | `GET /raids` | `now` and `next` lists, with boss form, tier, Shadow and shiny flags, and 100% catch CP at levels 20 and 25 (weather boosted). |
 | `GET /max-battles` | `now` and `next` lists, with stars, Gigantamax and shiny flags. |
 | `GET /events?date=2026-11-07&days=7` | Events overlapping the requested days, including featured Pokémon, bonuses and exclusive moves. The default is today in the requested zone and a single day. Request up to 31 days at once. Events with an unknown end are listed on their starting day. |
+| `GET /events/{id}` | One published event by ID with its local schedule, featured Pokémon, bonuses, exclusive move stats, wild catch CP references and event Field Research. Returns 404 for missing or removed events. |
+| `GET /events/{id}/copies` | Signed-in player’s copies in the featured and exclusive-move Pokémon families. Returns private advice based on the stored collection, PvP keeper ranges and evolution paths. Transfer suggestions require a matching duplicate and exclude protected copies. |
 | `GET /eggs` | Current hatch entries by egg kind and rarity, with shiny availability and 100% CP at level 20. |
 | `GET /research` | Current Field Research tasks with their Pokémon rewards, shiny availability and 100% CP at level 15. |
 

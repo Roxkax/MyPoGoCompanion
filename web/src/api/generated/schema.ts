@@ -422,6 +422,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/events/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One published event, including past and upcoming events.
+         * @description Pass the player's timeZone (such as Europe/Lisbon). Defaults to UTC.
+         */
+        get: operations["GetCalendarEvent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/{id}/copies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetEventCopies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/eggs": {
         parameters: {
             query?: never;
@@ -661,7 +697,251 @@ export interface components {
         /** @enum {string} */
         EggKind: "TwoKm" | "FiveKm" | "SevenKm" | "TenKm" | "TwelveKm" | "AdventureSyncFiveKm" | "AdventureSyncTenKm" | "Route";
         /** @enum {string} */
+        EventAdvice: "Keep" | "Evolve" | "Transfer";
+        /**
+         * @example {
+         *       "pokemon": {
+         *         "dex": 443,
+         *         "formId": "gible",
+         *         "nameEn": "Gible",
+         *         "namePt": "Gible",
+         *         "types": [
+         *           "dragon",
+         *           "ground"
+         *         ],
+         *         "sprite": "pm443",
+         *         "spriteShiny": "pm443.s",
+         *         "spriteGigantamax": null
+         *       },
+         *       "wildMax": 954,
+         *       "weatherBoostedMax": 1033
+         *     }
+         */
+        EventCatchCp: {
+            pokemon: components["schemas"]["LivePokemon"];
+            /** Format: int32 */
+            wildMax: null | number;
+            /** Format: int32 */
+            weatherBoostedMax: null | number;
+        };
+        /**
+         * @example {
+         *       "id": "a05851a0-75b2-45cf-b2c9-222febcc32ce",
+         *       "pokemon": {
+         *         "dex": 443,
+         *         "formId": "gible",
+         *         "nameEn": "Gible",
+         *         "namePt": "Gible",
+         *         "types": [
+         *           "dragon",
+         *           "ground"
+         *         ],
+         *         "sprite": "pm443",
+         *         "spriteShiny": "pm443.s",
+         *         "spriteGigantamax": null
+         *       },
+         *       "nickname": null,
+         *       "cp": 559,
+         *       "attackIv": 0,
+         *       "defenseIv": 15,
+         *       "staminaIv": 14,
+         *       "advice": "Evolve",
+         *       "evolveTo": {
+         *         "dex": 445,
+         *         "formId": "garchomp",
+         *         "nameEn": "Garchomp",
+         *         "namePt": "Garchomp",
+         *         "types": [
+         *           "dragon",
+         *           "ground"
+         *         ],
+         *         "sprite": "pm445",
+         *         "spriteShiny": "pm445.s",
+         *         "spriteGigantamax": null
+         *       },
+         *       "matchesPvpKeeper": true
+         *     }
+         */
+        EventCopy: {
+            /** Format: uuid */
+            id: string;
+            pokemon: components["schemas"]["LivePokemon"];
+            nickname: null | string;
+            /** Format: int32 */
+            cp: number;
+            /** Format: int32 */
+            attackIv: number;
+            /** Format: int32 */
+            defenseIv: number;
+            /** Format: int32 */
+            staminaIv: number;
+            advice: components["schemas"]["EventAdvice"];
+            evolveTo: null | components["schemas"]["LivePokemon"];
+            matchesPvpKeeper: boolean;
+        };
+        /**
+         * @example {
+         *       "event": {
+         *         "id": "33a31054-321a-4bd8-a15a-eb7d7ad3e18c",
+         *         "kind": "CommunityDay",
+         *         "nameEn": "Community Day: Gible",
+         *         "namePt": "Dia Comunitário: Gible",
+         *         "summaryEn": "Evolve Gabite for Garchomp with Earth Power",
+         *         "summaryPt": "Evolui Gabite para ter Garchomp com Poder da Terra",
+         *         "schedule": {
+         *           "startsAt": "2026-11-07T14:00:00+00:00",
+         *           "endsAt": "2026-11-07T17:00:00+00:00"
+         *         },
+         *         "pokemon": [
+         *           {
+         *             "pokemon": {
+         *               "dex": 443,
+         *               "formId": "gible",
+         *               "nameEn": "Gible",
+         *               "namePt": "Gible",
+         *               "types": [
+         *                 "dragon",
+         *                 "ground"
+         *               ],
+         *               "sprite": "pm443",
+         *               "spriteShiny": "pm443.s",
+         *               "spriteGigantamax": null
+         *             },
+         *             "shiny": true
+         *           }
+         *         ],
+         *         "moves": [
+         *           {
+         *             "pokemon": {
+         *               "dex": 445,
+         *               "formId": "garchomp",
+         *               "nameEn": "Garchomp",
+         *               "namePt": "Garchomp",
+         *               "types": [
+         *                 "dragon",
+         *                 "ground"
+         *               ],
+         *               "sprite": "pm445",
+         *               "spriteShiny": "pm445.s",
+         *               "spriteGigantamax": null
+         *             },
+         *             "moveId": "EARTH_POWER",
+         *             "nameEn": "Earth Power",
+         *             "namePt": "Poder da Terra",
+         *             "howEn": "Evolve Gabite",
+         *             "howPt": "Evolui Gabite"
+         *           }
+         *         ],
+         *         "bonuses": [
+         *           {
+         *             "textEn": "3× catch Stardust",
+         *             "textPt": "3× Poeira Estelar por captura"
+         *           }
+         *         ]
+         *       },
+         *       "catchCp": [
+         *         {
+         *           "pokemon": {
+         *             "dex": 443,
+         *             "formId": "gible",
+         *             "nameEn": "Gible",
+         *             "namePt": "Gible",
+         *             "types": [
+         *               "dragon",
+         *               "ground"
+         *             ],
+         *             "sprite": "pm443",
+         *             "spriteShiny": "pm443.s",
+         *             "spriteGigantamax": null
+         *           },
+         *           "wildMax": 954,
+         *           "weatherBoostedMax": 1033
+         *         }
+         *       ],
+         *       "moveStats": [
+         *         {
+         *           "formId": "garchomp",
+         *           "moveId": "EARTH_POWER",
+         *           "type": "ground",
+         *           "raidPower": 100,
+         *           "raidDurationMs": 3500,
+         *           "raidEnergyDelta": -50,
+         *           "pvpPower": 90,
+         *           "pvpEnergyDelta": -50,
+         *           "raidRank": 12
+         *         }
+         *       ],
+         *       "research": [
+         *         {
+         *           "id": "39298b53-4d15-43b7-89bb-3d35dc20c7e1",
+         *           "taskEn": "Catch 15 Gible",
+         *           "taskPt": "Apanha 15 Gible",
+         *           "event": {
+         *             "id": "33a31054-321a-4bd8-a15a-eb7d7ad3e18c",
+         *             "nameEn": "Community Day: Gible",
+         *             "namePt": "Dia Comunitário: Gible"
+         *           },
+         *           "rewards": [
+         *             {
+         *               "pokemon": {
+         *                 "dex": 443,
+         *                 "formId": "gible",
+         *                 "nameEn": "Gible",
+         *                 "namePt": "Gible",
+         *                 "types": [
+         *                   "dragon",
+         *                   "ground"
+         *                 ],
+         *                 "sprite": "pm443",
+         *                 "spriteShiny": "pm443.s",
+         *                 "spriteGigantamax": null
+         *               },
+         *               "shinyAvailable": true,
+         *               "perfectCp": 477
+         *             }
+         *           ]
+         *         }
+         *       ]
+         *     }
+         */
+        EventDetails: {
+            event: components["schemas"]["LiveCalendarEvent"];
+            catchCp: components["schemas"]["EventCatchCp"][];
+            moveStats: components["schemas"]["EventMoveStats"][];
+            research: components["schemas"]["LiveResearchTask"][];
+        };
+        /** @enum {string} */
         EventKind: "CommunityDay" | "SpotlightHour" | "RaidHour" | "RaidDay" | "MaxBattle" | "Season" | "Special";
+        /**
+         * @example {
+         *       "formId": "garchomp",
+         *       "moveId": "EARTH_POWER",
+         *       "type": "ground",
+         *       "raidPower": 100,
+         *       "raidDurationMs": 3500,
+         *       "raidEnergyDelta": -50,
+         *       "pvpPower": 90,
+         *       "pvpEnergyDelta": -50,
+         *       "raidRank": 12
+         *     }
+         */
+        EventMoveStats: {
+            formId: string;
+            moveId: string;
+            type: string;
+            /** Format: double */
+            raidPower: number;
+            /** Format: int32 */
+            raidDurationMs: number;
+            /** Format: int32 */
+            raidEnergyDelta: number;
+            /** Format: double */
+            pvpPower: number;
+            /** Format: int32 */
+            pvpEnergyDelta: number;
+            /** Format: int32 */
+            raidRank: null | number;
+        };
         /**
          * @description A version of a species in the family, for the evolution chain and the IV checker.
          * @example {
@@ -4012,6 +4292,117 @@ export interface operations {
                      *       "title": "Bad Request",
                      *       "status": 400,
                      *       "detail": "What was wrong with the request, written for people."
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetCalendarEvent: {
+        parameters: {
+            query?: {
+                timeZone?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDetails"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+                     *       "title": "Bad Request",
+                     *       "status": 400,
+                     *       "detail": "What was wrong with the request, written for people."
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+                     *       "title": "Not Found",
+                     *       "status": 404
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetEventCopies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventCopy"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://tools.ietf.org/html/rfc9110#section-15.5.2",
+                     *       "title": "Unauthorized",
+                     *       "status": 401
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+                     *       "title": "Not Found",
+                     *       "status": 404
                      *     }
                      */
                     "application/problem+json": components["schemas"]["ProblemDetails"];
