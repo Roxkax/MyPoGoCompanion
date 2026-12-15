@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -50,7 +51,7 @@ internal static class CollectionImportEndpoints
         return app;
     }
 
-    private static async Task<Results<Accepted<ImportReportResponse>, ProblemHttpResult, UnauthorizedHttpResult>> StartAsync(
+    internal static async Task<Results<Accepted<ImportReportResponse>, ProblemHttpResult, UnauthorizedHttpResult>> StartAsync(
         HttpRequest request, ClaimsPrincipal user, AppDbContext db, ImportQueue queue, TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -65,11 +66,6 @@ internal static class CollectionImportEndpoints
             return Problem(415, "invalidCsv");
         }
 
-        if (request.ContentLength > MaxBytes)
-        {
-            return Problem(413, "tooLarge");
-        }
-
         if (!queue.TryReserve())
         {
             return Problem(503, "busy");
@@ -78,14 +74,12 @@ internal static class CollectionImportEndpoints
         var handedOff = false;
         try
         {
-            var bytes = new byte[request.ContentLength is > 0 ? (int)request.ContentLength : MaxBytes + 1];
-            var length = await request.Body.ReadAtLeastAsync(bytes, bytes.Length, false, cancellationToken);
-            if (length > MaxBytes)
+            var csv = await ReadCsvAsync(request.Body, cancellationToken);
+            if (csv is null)
             {
                 return Problem(413, "tooLarge");
             }
 
-            var csv = _utf8.GetString(bytes, 0, length);
             if (csv.AsSpan().Contains('\0'))
             {
                 return Problem(400, "invalidCsv");
@@ -123,6 +117,10 @@ internal static class CollectionImportEndpoints
 
             return TypedResults.Accepted($"/collection/imports/{import.Id}", Response(import, now));
         }
+        catch (BadHttpRequestException exception) when (exception.StatusCode == StatusCodes.Status413PayloadTooLarge)
+        {
+            return Problem(413, "tooLarge");
+        }
         catch (Exception exception) when (exception is InvalidDataException or MalformedLineException or DecoderFallbackException)
         {
             return Problem(400, "invalidCsv");
@@ -136,11 +134,26 @@ internal static class CollectionImportEndpoints
         }
     }
 
-    private static Task<Results<Ok<ImportReportResponse>, NotFound>> GetLatestAsync(
+    private static async Task<string?> ReadCsvAsync(Stream body, CancellationToken cancellationToken)
+    {
+        // Check the actual bytes read for uploads with or without a Content-Length header.
+        var buffer = ArrayPool<byte>.Shared.Rent(MaxBytes + 1);
+        try
+        {
+            var length = await body.ReadAtLeastAsync(buffer.AsMemory(0, MaxBytes + 1), MaxBytes + 1, false, cancellationToken);
+            return length <= MaxBytes ? _utf8.GetString(buffer, 0, length) : null;
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(buffer, clearArray: true);
+        }
+    }
+
+    internal static Task<Results<Ok<ImportReportResponse>, NotFound>> GetLatestAsync(
         ClaimsPrincipal user, AppDbContext db, TimeProvider clock, CancellationToken cancellationToken) =>
         GetReportAsync(Owned(db, user), clock, cancellationToken);
 
-    private static Task<Results<Ok<ImportReportResponse>, NotFound>> GetAsync(
+    internal static Task<Results<Ok<ImportReportResponse>, NotFound>> GetAsync(
         Guid id, ClaimsPrincipal user, AppDbContext db, TimeProvider clock, CancellationToken cancellationToken) =>
         GetReportAsync(Owned(db, user).Where(import => import.Id == id), clock, cancellationToken);
 
