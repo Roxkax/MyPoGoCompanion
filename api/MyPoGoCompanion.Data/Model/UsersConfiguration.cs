@@ -72,6 +72,8 @@ internal sealed class CollectionImportConfiguration : IEntityTypeConfiguration<C
             + " and new_count >= 0 and gone_count >= 0 and changed_count >= 0"));
         builder.HasIndex(import => new { import.UserId, import.UploadedAt });
         builder.Property(import => import.SourceFingerprint).HasMaxLength(64);
+        builder.Property(import => import.PreviewFingerprint).HasMaxLength(64);
+        builder.HasOne<CollectionImport>().WithMany().HasForeignKey(import => import.ReplacesId).OnDelete(DeleteBehavior.NoAction);
         builder.HasOne<CollectionImport>().WithMany().HasForeignKey(import => import.RetryOfId).OnDelete(DeleteBehavior.NoAction);
         builder.HasOne(import => import.User).WithMany().OnDelete(DeleteBehavior.Cascade);
     }

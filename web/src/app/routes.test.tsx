@@ -16,7 +16,6 @@ const screens: [string, string, string][] = [
   ['/battle/tiers/raids/ground', 'Tier lists', 'C3'],
   ['/battle/tiers/raids', 'Tier lists', 'C3'],
   ['/battle/teams?boss=kyogre', 'Best team', 'C4'],
-  ['/collection/imports/42/changes', 'All changes', 'E2'],
   ['/admin', 'Data status', 'G1'],
   ['/admin/entries', 'Fix fetched entries', 'G2'],
 ]

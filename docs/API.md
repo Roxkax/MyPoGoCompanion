@@ -50,11 +50,23 @@ From **Collection → Upload Poke Genie CSV**, choose an export and select **Imp
 
 The parser expects English Poke Genie column names. It accepts comma or semicolon delimiters, both known Pokédex number headers (`Pokemon Number` and `Pokemon`), ISO or US-formatted catch dates, and dot or comma decimals for level. When the export gives a range, the stored level is the minimum. A row with missing IVs or an unrecognised form, costume or move appears in the report. Identical rows count as separate Pokémon.
 
-The original CSV is held in memory during processing. The account's collection and row report are saved together. If a process stops before saving, the upload expires after ten minutes and can be retried. A first import that matches zero rows can also be retried. The first-import endpoint returns 409 while an import is active or after a successful import. Comparing and replacing collections is tracked in E07-F02.
+The original CSV is held in memory during processing. The account's collection and row report are saved together. If a process stops before saving, the upload expires after ten minutes and can be retried. A first import that matches zero rows can also be retried. The first-import endpoint returns 409 while an import is active or after a successful import.
 
 For a partial import, choose **Collection → Import report → Retry skipped rows** and select the original, unchanged CSV. Saved Pokémon and previous reports are preserved. The new report shows the total saved from that export and any rows still skipped. New reports can verify the original upload by its SHA-256 fingerprint. Older reports use the stored skipped-row positions, names, forms and CP, plus a comparison with all saved Pokémon and their duplicate counts. Older reports lack a file fingerprint and do not contain every skipped-row field, so this check cannot establish byte-for-byte equality.
 
 Versioned synthetic test files are in [tests/fixtures/poke-genie/v1](../tests/fixtures/poke-genie/v1/README.md). Compatibility with real exports still needs anonymised samples.
+
+## Re-uploading a collection
+
+From **Collection → Upload new export**, choose the new Poke Genie CSV and preview the changes. A preview with skipped rows cannot be applied. To apply a complete preview, select the same file and choose **Replace collection**. Previewing or leaving the page before confirmation preserves the collection. A preview expires after one hour or when another import changes the collection.
+
+| Endpoint | Response |
+|---|---|
+| `POST /collection/imports/replacement` | Accepts a CSV and returns 202 with a preview report URL. The report includes counts for new, gone and changed copies. |
+| `POST /collection/imports/{id}/replace` | Accepts the same CSV as the preview and returns 202 for application. The worker rechecks the preview and saves the collection and change history in one transaction. |
+| `GET /collection/imports/{id}/changes` | Returns the saved additions, removals and changes for a completed import owned by the caller. |
+
+The diff pairs identical copies one for one, including duplicates. A unique combination of family, IVs and catch date can match a changed copy of the same form or a reachable forward evolution. Ambiguous copies appear as additions and removals. **All changes** shows the saved result, with links back to the earlier import reports.
 
 ## Changing the API
 

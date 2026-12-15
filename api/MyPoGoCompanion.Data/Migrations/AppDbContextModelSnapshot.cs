@@ -1695,6 +1695,15 @@ namespace MyPoGoCompanion.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("new_count");
 
+                    b.Property<string>("PreviewFingerprint")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("preview_fingerprint");
+
+                    b.Property<Guid?>("ReplacesId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("replaces_id");
+
                     b.Property<Guid?>("RetryOfId")
                         .HasColumnType("uuid")
                         .HasColumnName("retry_of_id");
@@ -1727,6 +1736,9 @@ namespace MyPoGoCompanion.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_collection_imports");
+
+                    b.HasIndex("ReplacesId")
+                        .HasDatabaseName("ix_collection_imports_replaces_id");
 
                     b.HasIndex("RetryOfId")
                         .HasDatabaseName("ix_collection_imports_retry_of_id");
@@ -2630,6 +2642,12 @@ namespace MyPoGoCompanion.Data.Migrations
 
             modelBuilder.Entity("MyPoGoCompanion.Data.Users.CollectionImport", b =>
                 {
+                    b.HasOne("MyPoGoCompanion.Data.Users.CollectionImport", null)
+                        .WithMany()
+                        .HasForeignKey("ReplacesId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_collection_imports_collection_imports_replaces_id");
+
                     b.HasOne("MyPoGoCompanion.Data.Users.CollectionImport", null)
                         .WithMany()
                         .HasForeignKey("RetryOfId")

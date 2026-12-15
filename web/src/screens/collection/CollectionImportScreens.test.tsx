@@ -14,6 +14,9 @@ const queued: ImportReport = {
   rowCount: 0,
   importedCount: 0,
   unrecognisedCount: 0,
+  newCount: 0,
+  goneCount: 0,
+  changedCount: 0,
   error: null,
   unrecognisedRows: [],
 }
@@ -151,4 +154,74 @@ it('explains a rejected recovery file and links back to the original partial rep
     `/collection/imports/${id}`,
   )
   expect(screen.queryByRole('link', { name: 'Upload Poke Genie CSV' })).not.toBeInTheDocument()
+})
+
+it('previews a replacement, requires confirmation and opens the grouped change report', async () => {
+  const replacementId = 'b3b84d81-c9e8-4483-9dd8-44039f437e95'
+  const preview = {
+    ...report,
+    id: replacementId,
+    replacesId: id,
+    status: 'ReadyToReplace',
+    newCount: 1,
+    goneCount: 1,
+    changedCount: 0,
+    unrecognisedCount: 0,
+    unrecognisedRows: [],
+  }
+  const calls: string[] = []
+  let confirmed = false
+  const gible = {
+    nameEn: 'Gible',
+    speciesEn: 'Gible',
+    namePt: 'Gible',
+    speciesPt: 'Gible',
+    formId: 'gible',
+    cp: 100,
+    level: 5,
+    ivs: [15, 15, 15],
+    chargedMoves: [],
+  }
+  const send = vi.fn(async (request: Request) => {
+    const path = new URL(request.url).pathname
+    if (path === '/freshness') return Response.json({ gameData: fresh, liveData: fresh })
+    if (path === '/collection/imports/latest') return Response.json(report)
+    if (
+      path === '/collection/imports/replacement' ||
+      path === `/collection/imports/${replacementId}/replace`
+    ) {
+      calls.push(path)
+      confirmed = path.endsWith('/replace')
+      return Response.json({ ...preview, status: 'Queued' }, { status: 202 })
+    }
+    if (path === `/collection/imports/${replacementId}`)
+      return Response.json({ ...preview, status: confirmed ? 'Done' : preview.status })
+    if (path === `/collection/imports/${replacementId}/changes`)
+      return Response.json([
+        { id: 'new', kind: 'New', what: [], before: null, after: gible },
+        { id: 'gone', kind: 'Gone', what: [], before: gible, after: null },
+      ])
+    return new Response(null, { status: 404 })
+  })
+  vi.stubGlobal('fetch', send)
+  const user = userEvent.setup()
+  renderApp('/collection', { user: ash })
+  await user.click(await screen.findByRole('link', { name: 'Upload new export' }))
+  const exportFile = new File(['test'], 'synthetic.csv', { type: 'text/csv' })
+  await user.upload(screen.getByLabelText('Poke Genie CSV file'), exportFile)
+  fireEvent.submit(screen.getByRole('button', { name: 'Preview changes' }).closest('form')!)
+  const confirm = await screen.findByRole('button', { name: 'Replace collection' })
+  expect(confirm).toBeDisabled()
+  expect(calls).toEqual(['/collection/imports/replacement'])
+  await user.upload(screen.getByLabelText('Poke Genie CSV file'), exportFile)
+  fireEvent.submit(confirm.closest('form')!)
+  await user.click(await screen.findByRole('link', { name: 'All changes' }))
+  expect(await screen.findByRole('region', { name: 'Gone' })).toBeVisible()
+  await user.click(screen.getByRole('button', { name: /^New$/ }))
+  expect(screen.queryByRole('region', { name: 'Gone' })).not.toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'New' })).toHaveTextContent('Gible')
+  expect(calls).toEqual([
+    '/collection/imports/replacement',
+    `/collection/imports/${replacementId}/replace`,
+  ])
 })

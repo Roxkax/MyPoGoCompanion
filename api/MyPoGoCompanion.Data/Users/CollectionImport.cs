@@ -10,6 +10,7 @@ public enum ImportStatus
     Saving,
     Done,
     Failed,
+    ReadyToReplace,
 }
 
 /// <summary>
@@ -35,6 +36,12 @@ public class CollectionImport
 
     /// <summary>SHA-256 of the original UTF-8 upload, when available for recovery.</summary>
     public string? SourceFingerprint { get; set; }
+
+    /// <summary>The completed import this replacement was compared against.</summary>
+    public Guid? ReplacesId { get; set; }
+
+    /// <summary>A digest of the validated collection and the exact changes shown for confirmation.</summary>
+    public string? PreviewFingerprint { get; set; }
 
     public ImportStatus Status { get; set; }
 

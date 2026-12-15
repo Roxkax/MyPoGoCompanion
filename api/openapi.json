@@ -1137,6 +1137,345 @@
         ]
       }
     },
+    "/collection/imports/replacement": {
+      "post": {
+        "tags": [
+          "Collection"
+        ],
+        "summary": "Validates a complete Poke Genie export and previews changes without writing to the collection.",
+        "operationId": "PreviewCollectionReplacement",
+        "requestBody": {
+          "content": {
+            "text/csv": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportReportResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+                  "title": "Bad Request",
+                  "status": 400,
+                  "detail": "What was wrong with the request, written for people."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.2",
+                  "title": "Unauthorized",
+                  "status": 401
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+                  "title": "Conflict",
+                  "status": 409,
+                  "detail": "A daily import is already running (started 2 minutes ago)."
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110#section-15.6.4",
+                  "title": "Service Unavailable",
+                  "status": 503,
+                  "detail": "Sign-in isn't set up on this server yet."
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/collection/imports/{id}/replace": {
+      "post": {
+        "tags": [
+          "Collection"
+        ],
+        "summary": "Confirms a replacement preview with the same export.",
+        "operationId": "ConfirmCollectionReplacement",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "text/csv": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportReportResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+                  "title": "Bad Request",
+                  "status": 400,
+                  "detail": "What was wrong with the request, written for people."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.2",
+                  "title": "Unauthorized",
+                  "status": 401
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+                  "title": "Conflict",
+                  "status": 409,
+                  "detail": "A daily import is already running (started 2 minutes ago)."
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110#section-15.6.4",
+                  "title": "Service Unavailable",
+                  "status": 503,
+                  "detail": "Sign-in isn't set up on this server yet."
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/collection/imports/{id}/changes": {
+      "get": {
+        "tags": [
+          "Collection"
+        ],
+        "summary": "Reads the confirmed changes for an import owned by the signed-in account.",
+        "operationId": "GetCollectionChanges",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CollectionChangeResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.2",
+                  "title": "Unauthorized",
+                  "status": 401
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+                  "title": "Not Found",
+                  "status": 404
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/collection/imports/latest": {
       "get": {
         "tags": [
@@ -2376,6 +2715,14 @@
         "type": "string",
         "description": "Where an appearance is."
       },
+      "ChangeKind": {
+        "enum": [
+          "New",
+          "Gone",
+          "Changed"
+        ],
+        "type": "string"
+      },
       "ClientErrorKind": {
         "enum": [
           "Screen",
@@ -2452,6 +2799,165 @@
           }
         },
         "description": "An error in the web app, reported so it can be found in Application Insights."
+      },
+      "CollectionChangeCopy": {
+        "examples": [
+          {
+            "formId": "gible",
+            "nameEn": "Gible",
+            "namePt": "Gible",
+            "speciesEn": "Gible",
+            "speciesPt": "Gible",
+            "cp": 540,
+            "level": 20,
+            "ivs": [
+              12,
+              13,
+              14
+            ],
+            "fastMoveId": "MUD_SHOT",
+            "chargedMoves": [
+              "DIG"
+            ]
+          }
+        ],
+        "required": [
+          "formId",
+          "nameEn",
+          "namePt",
+          "speciesEn",
+          "speciesPt",
+          "cp",
+          "level",
+          "ivs",
+          "fastMoveId",
+          "chargedMoves"
+        ],
+        "type": "object",
+        "properties": {
+          "formId": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "namePt": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "speciesEn": {
+            "type": "string"
+          },
+          "speciesPt": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cp": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "level": {
+            "type": "number",
+            "format": "double"
+          },
+          "ivs": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "fastMoveId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "chargedMoves": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CollectionChangeResponse": {
+        "examples": [
+          {
+            "id": "0f8c2d1e-5b7a-4c39-9e61-2a4d8b3f7c10",
+            "kind": "New",
+            "what": [ ],
+            "before": null,
+            "after": {
+              "formId": "gible",
+              "nameEn": "Gible",
+              "namePt": "Gible",
+              "speciesEn": "Gible",
+              "speciesPt": "Gible",
+              "cp": 540,
+              "level": 20,
+              "ivs": [
+                12,
+                13,
+                14
+              ],
+              "fastMoveId": "MUD_SHOT",
+              "chargedMoves": [
+                "DIG"
+              ]
+            }
+          }
+        ],
+        "required": [
+          "id",
+          "kind",
+          "what",
+          "before",
+          "after"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ChangeKind"
+          },
+          "what": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "before": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CollectionChangeCopy"
+              }
+            ]
+          },
+          "after": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CollectionChangeCopy"
+              }
+            ]
+          }
+        }
       },
       "DataFreshness": {
         "examples": [
@@ -3193,7 +3699,11 @@
                 "reason": "UnknownForm"
               }
             ],
-            "retryOfId": null
+            "retryOfId": null,
+            "replacesId": null,
+            "newCount": 0,
+            "goneCount": 0,
+            "changedCount": 0
           }
         ],
         "required": [
@@ -3249,6 +3759,28 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "replacesId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "newCount": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "goneCount": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "changedCount": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -3304,7 +3836,8 @@
           "Comparing",
           "Saving",
           "Done",
-          "Failed"
+          "Failed",
+          "ReadyToReplace"
         ],
         "type": "string"
       },

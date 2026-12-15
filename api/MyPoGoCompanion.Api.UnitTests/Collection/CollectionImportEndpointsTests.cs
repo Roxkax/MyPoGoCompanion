@@ -26,6 +26,10 @@ public sealed class CollectionImportEndpointsTests
         Assert.IsType<UnauthorizedHttpResult>(result.Result);
         var retry = await CollectionImportEndpoints.RetryAsync(Guid.NewGuid(), request, new ClaimsPrincipal(), kit.Db, queue, kit.Clock, Ct);
         Assert.IsType<UnauthorizedHttpResult>(retry.Result);
+        var preview = await CollectionImportEndpoints.PreviewAsync(request, new ClaimsPrincipal(), kit.Db, queue, kit.Clock, Ct);
+        Assert.IsType<UnauthorizedHttpResult>(preview.Result);
+        var confirm = await CollectionImportEndpoints.ConfirmAsync(Guid.NewGuid(), request, new ClaimsPrincipal(), kit.Db, queue, kit.Clock, Ct);
+        Assert.IsType<UnauthorizedHttpResult>(confirm.Result);
     }
 
     [Theory]

@@ -12,15 +12,14 @@ export const importKey = (account: string, id?: string) =>
   ['collection-import', account, id] as const
 
 export function importing(report?: ImportReport | null): boolean {
-  return !!report && report.status !== 'Done' && report.status !== 'Failed'
+  return !!report && !['Done', 'Failed', 'ReadyToReplace'].includes(report.status)
 }
 
 export async function uploadCsv(
   file: File,
   token: string | null,
-  retryOfId?: string,
+  path = '/collection/imports',
 ): Promise<ImportReport> {
-  const path = retryOfId ? `${reportPath(retryOfId)}/retry` : '/collection/imports'
   const response = await fetch(
     new Request(`${apiBaseUrl()}${path}`, {
       method: 'POST',
