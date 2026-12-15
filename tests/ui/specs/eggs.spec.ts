@@ -20,6 +20,14 @@ test("opens Eggs & research from Today and renders the real live feeds", async (
   const eggsResponse = feed("/eggs");
   const researchResponse = feed("/research");
   await page.goto("/");
+  const [eggs, research] = await Promise.all([eggsResponse, researchResponse]);
+  expect(eggs.ok()).toBe(true);
+  expect(research.ok()).toBe(true);
+  const [[firstEgg], [firstTask]] = (await Promise.all([
+    eggs.json(),
+    research.json(),
+  ])) as [Egg[], ResearchTask[]];
+
   await page
     .getByRole("region", { name: "Eggs & research" })
     .getByRole("link", { name: "View all" })
@@ -31,11 +39,6 @@ test("opens Eggs & research from Today and renders the real live feeds", async (
   ).toBeVisible();
   const eggSection = page.getByRole("region", { name: "Eggs", exact: true });
   const researchSection = page.getByRole("region", { name: "Field Research" });
-  const [eggs, research] = await Promise.all([eggsResponse, researchResponse]);
-  expect(eggs.ok()).toBe(true);
-  expect(research.ok()).toBe(true);
-  const [firstEgg] = (await eggs.json()) as Egg[];
-  const [firstTask] = (await research.json()) as ResearchTask[];
   if (firstEgg) {
     const tile = eggSection.getByRole("link").first();
     await expect(tile).toContainText(firstEgg.pokemon.nameEn);
@@ -50,9 +53,18 @@ test("opens Eggs & research from Today and renders the real live feeds", async (
     ).toBeVisible();
   }
   if (firstTask) {
-    await expect(researchSection.getByRole("heading").nth(1)).toHaveText(
-      firstTask.taskEn,
-    );
+    const task = researchSection.getByRole("listitem").first();
+    await expect(task.getByRole("heading")).toHaveText(firstTask.taskEn);
+    const [firstReward] = firstTask.rewards;
+    if (firstReward) {
+      const link = task.getByRole("link").first();
+      await expect(link).toContainText(firstReward.pokemon.nameEn);
+      if (firstReward.perfectCp != null) {
+        await expect(link).toContainText(
+          `100% CP ${firstReward.perfectCp.toLocaleString("en-GB")}`,
+        );
+      }
+    }
   } else {
     await expect(
       researchSection.getByText("No current Field Research tasks listed."),
