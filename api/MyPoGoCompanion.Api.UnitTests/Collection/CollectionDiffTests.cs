@@ -145,7 +145,7 @@ public sealed class CollectionDiffTests
 
         Assert.Equal((ImportStatus.Failed, "incompleteReplacement"),
             await CollectionReplacement.ProcessAsync(kit.Db, preview, work, matches,
-                [new UnrecognisedRow { ImportId = preview.Id, Reason = "UnknownForm", RowNumber = 3 }], forms, ct));
+                [new UnrecognisedRow { ImportId = preview.Id, Name = "Unknown", Reason = "UnknownForm", RowNumber = 3 }], forms, ct));
         preview.ReplacesId = Guid.NewGuid();
         Assert.Equal((ImportStatus.Failed, "previewUnavailable"),
             await CollectionReplacement.ProcessAsync(kit.Db, preview, work, matches, [], forms, ct));

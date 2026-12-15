@@ -61,7 +61,7 @@ public sealed class CollectionReplacementTests(PostgresFixture postgres)
             .SetProperty(report => report.Status, ImportStatus.Queued)
             .SetProperty(report => report.UploadedAt, clock.GetUtcNow())
             .SetProperty(report => report.FinishedAt, (DateTimeOffset?)null), Ct);
-        clock.Advance(ImportQueue.Lifetime);
+        clock.Advance(TimeSpan.FromMinutes(11));
         var interruptedReport = await WaitAsync(client, new Uri($"{Imports}/{interrupted.Id}", UriKind.Relative));
         Assert.Equal((ImportStatus.Failed, "processingFailed"), (interruptedReport.Status, interruptedReport.Error));
         Assert.Equal(original.Select(copy => copy.Id).Order(), (await db.CollectionPokemon.AsNoTracking()
