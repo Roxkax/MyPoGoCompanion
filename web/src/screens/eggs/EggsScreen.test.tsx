@@ -46,7 +46,7 @@ it('shows each form once per pool and distinguishes normal and Adventure Sync eg
     Response.json([egg, egg, { ...egg, egg: 'AdventureSyncTenKm', pokemon: litwick }]),
   )
   renderApp('/eggs')
-  const pool = within(screen.getByRole('region', { name: 'Eggs', exact: true }))
+  const pool = within(screen.getByRole('region', { name: 'Eggs' }))
   const linkedGible = await pool.findByRole('link', { name: /Gible/ })
   expect(linkedGible).toHaveTextContent('DragonGround100% CP 635')
   expect(pool.getByRole('button', { name: '10 km', pressed: true })).toBeVisible()

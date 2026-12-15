@@ -10,7 +10,6 @@ afterEach(() => vi.unstubAllGlobals())
 
 // Every screen's address (decision 2026-11-01) → the screen it opens: its "Coming soon" heading and code.
 const screens: [string, string, string][] = [
-  ['/eggs', 'Eggs & research', 'A4'],
   ['/battle/raids', 'Raid bosses', 'C1'],
   ['/battle/raids/mega-gengar', 'Raid boss', 'C2'],
   ['/battle/tiers/great-league', 'Tier lists', 'C3'],
@@ -34,6 +33,14 @@ describe('routes', () => {
       expect(card).toHaveTextContent(`Screen ${code}`)
       expect(card).toHaveTextContent('Coming soon')
     })
+  })
+
+  it.each(['phone', 'desktop'] as const)('/eggs opens the live detail on a %s', (layout) => {
+    renderApp('/eggs', { layout })
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Eggs & research' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Eggs' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Field Research' })).toBeInTheDocument()
   })
 
   it.each(['phone', 'desktop'] as const)('/pokedex opens the Pokédex list on a %s', (layout) => {
