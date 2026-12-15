@@ -27,7 +27,7 @@ internal sealed class PokeGenieCsv : IDisposable
 {
     internal const int MaxRows = 20_000;
 
-    private static readonly string[] RequiredColumns = ["Name", "Form", "CP", "Atk IV", "Def IV", "Sta IV", "Level Min"];
+    private static readonly string[] _requiredColumns = ["Name", "Form", "CP", "Atk IV", "Def IV", "Sta IV", "Level Min"];
     private readonly TextFieldParser _parser;
     private readonly Dictionary<string, int> _columns = new(StringComparer.OrdinalIgnoreCase);
     private readonly string _dexColumn;
@@ -56,7 +56,7 @@ internal sealed class PokeGenieCsv : IDisposable
             }
 
             _dexColumn = _columns.ContainsKey("Pokemon Number") ? "Pokemon Number" : "Pokemon";
-            if (!_columns.ContainsKey(_dexColumn) || RequiredColumns.Any(column => !_columns.ContainsKey(column)))
+            if (!_columns.ContainsKey(_dexColumn) || _requiredColumns.Any(column => !_columns.ContainsKey(column)))
             {
                 throw new InvalidDataException();
             }

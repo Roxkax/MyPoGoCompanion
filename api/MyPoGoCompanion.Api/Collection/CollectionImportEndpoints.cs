@@ -20,7 +20,7 @@ public sealed record ImportReportResponse(
 internal static class CollectionImportEndpoints
 {
     internal const int MaxBytes = 5 * 1024 * 1024;
-    private static readonly UTF8Encoding Utf8 = new(false, true);
+    private static readonly UTF8Encoding _utf8 = new(false, true);
 
     internal static IEndpointRouteBuilder MapCollectionImportEndpoints(this IEndpointRouteBuilder app)
     {
@@ -85,7 +85,7 @@ internal static class CollectionImportEndpoints
                 return Problem(413, "tooLarge");
             }
 
-            var csv = Utf8.GetString(bytes, 0, length);
+            var csv = _utf8.GetString(bytes, 0, length);
             if (csv.AsSpan().Contains('\0'))
             {
                 return Problem(400, "invalidCsv");
