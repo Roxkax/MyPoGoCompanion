@@ -9,3 +9,5 @@ These rows, stats and dates were invented for this repository. The `Pokemon Numb
 The project still needs approved, anonymised exports from real app versions to verify their dates, flags, localized headers and form/costume labels.
 
 Column names are documented in [current column names](https://www.reddit.com/r/PokeGenie/comments/w2c3xu) and an [alternate export header](https://github.com/wsiso826/Pokemon_Go_Database_Creation-Visualization_Project/blob/main/poke_genie_export.csv).
+
+- `partial-retry.csv` has two intentional identical copies and two rows that a pre-recovery build skipped. Its rows are synthetic.

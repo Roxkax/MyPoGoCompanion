@@ -296,6 +296,10 @@ export const en = {
     upload: 'Upload Poke Genie CSV',
     fileHelp:
       'Export your collection from Poke Genie as a CSV, then choose the file here. Maximum 5 MiB.',
+    retryHelp:
+      'Choose the original, unchanged Poke Genie CSV. Only skipped rows can be added. Maximum 5 MiB.',
+    retrySkipped: 'Retry skipped rows',
+    previousReport: 'Previous import report',
     file: 'Poke Genie CSV file',
     start: 'Import collection',
     uploading: 'Uploading…',
@@ -325,6 +329,11 @@ export const en = {
     errors: {
       invalidCsv:
         'Choose a valid UTF-8 Poke Genie CSV with at least one Pokémon and at most 20,000 rows.',
+      sourceMismatch:
+        'This file could not be verified against the original import. Choose the original, unchanged CSV.',
+      nothingRecovered: 'No additional rows could be recovered from this export.',
+      retryUnavailable:
+        'This report is no longer available for retry. Open Collection to find the current report.',
       tooLarge: 'Choose a CSV that is 5 MiB or smaller.',
       existingImport: 'You already have an import. Open Collection to see its progress or report.',
       busy: 'The import service is busy. Try again shortly.',

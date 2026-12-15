@@ -116,7 +116,7 @@ Board: https://github.com/users/Roxkax/projects/2 (kept in sync by the `Project 
 
 | Feature | Status | PRs | Notes |
 |---|---|---|---|
-| E07-F01 Poke Genie import | Draft | #994 | Issues #320–#329. Sprint 8 adds the first-import parser, Pokédex matching, background processing and the E2 progress and row report. Versioned synthetic fixtures cover two CSV variants. Local Chromium passed the first-import journey on a light phone in English and a dark desktop in Portuguese against the API and PostgreSQL. Approved anonymised exports (#325), Sprint 9 test and owner review tasks (#326–#329), and compatibility verification against real exports remain open. Shared QA selected for owner review. |
+| E07-F01 Poke Genie import | Draft | #994 | Issues #320–#329. Sprint 8 adds the first-import parser, Pokédex matching, background processing and the E2 progress and row report. Versioned synthetic fixtures cover two CSV variants. Local Chromium passed the first-import journey on a light phone in English and a dark desktop in Portuguese against the API and PostgreSQL. Approved anonymised exports (#325), Sprint 9 test and owner review tasks (#326–#329), and compatibility verification against real exports remain open. Partial imports can recover skipped rows from the original CSV, preserving saved copies and prior reports. Legacy reports are checked against the saved copies and recorded skipped-row details. Shared QA selected for owner review. |
 
 ### Other work done
 

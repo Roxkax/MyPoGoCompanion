@@ -44,12 +44,15 @@ From **Collection → Upload Poke Genie CSV**, choose an export and select **Imp
 | Endpoint | Response |
 |---|---|
 | `POST /collection/imports` | Accepts the UTF-8 CSV as a raw `text/csv` body. Returns 202 and the report URL. The limit is 5 MiB and 20,000 data rows. |
+| `POST /collection/imports/{id}/retry` | Submits the original CSV for the latest partial report. Adds only recovered rows and returns 202 with a separate report URL. |
 | `GET /collection/imports/latest` | The account's most recent import, or 404. |
 | `GET /collection/imports/{id}` | Progress, final counts and reasons for unrecognised rows. Returns 404 when the report is absent or belongs to another account. |
 
 The parser expects English Poke Genie column names. It accepts comma or semicolon delimiters, both known Pokédex number headers (`Pokemon Number` and `Pokemon`), ISO or US-formatted catch dates, and dot or comma decimals for level. When the export gives a range, the stored level is the minimum. A row with missing IVs or an unrecognised form, costume or move appears in the report. Identical rows count as separate Pokémon.
 
-The original CSV is held in memory during processing. The account's collection and row report are saved together. If a process stops before saving, the upload expires after ten minutes and can be retried. A first import that matches zero rows can also be retried. While an import is active or after a successful import, another upload returns 409. Comparing and replacing collections is tracked in E07-F02.
+The original CSV is held in memory during processing. The account's collection and row report are saved together. If a process stops before saving, the upload expires after ten minutes and can be retried. A first import that matches zero rows can also be retried. The first-import endpoint returns 409 while an import is active or after a successful import. Comparing and replacing collections is tracked in E07-F02.
+
+For a partial import, choose **Collection → Import report → Retry skipped rows** and select the original, unchanged CSV. Saved Pokémon and previous reports are preserved. The new report shows the total saved from that export and any rows still skipped. New reports can verify the original upload by its SHA-256 fingerprint. Older reports use the stored skipped-row positions, names, forms and CP, plus a comparison with all saved Pokémon and their duplicate counts. Older reports lack a file fingerprint and do not contain every skipped-row field, so this check cannot establish byte-for-byte equality.
 
 Versioned synthetic test files are in [tests/fixtures/poke-genie/v1](../tests/fixtures/poke-genie/v1/README.md). Compatibility with real exports still needs anonymised samples.
 

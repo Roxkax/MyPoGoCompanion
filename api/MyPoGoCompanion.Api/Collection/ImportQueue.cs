@@ -5,7 +5,7 @@ using MyPoGoCompanion.Data.Users;
 
 namespace MyPoGoCompanion.Api.Collection;
 
-internal sealed record ImportWork(Guid Id, DateTimeOffset UploadedAt, string Csv);
+internal sealed record ImportWork(Guid Id, DateTimeOffset UploadedAt, string Csv, string Fingerprint);
 
 internal sealed partial class ImportQueue(IServiceScopeFactory scopes, TimeProvider clock, ILogger<ImportQueue> logger)
     : BackgroundService
@@ -88,7 +88,7 @@ internal sealed partial class ImportQueue(IServiceScopeFactory scopes, TimeProvi
             await db.Forms.AsNoTracking().Include(form => form.Species).ToListAsync(cancellationToken),
             await db.Costumes.AsNoTracking().ToListAsync(cancellationToken),
             await db.Moves.AsNoTracking().ToListAsync(cancellationToken));
-        var matched = new List<CollectionPokemon>();
+        var matched = new Dictionary<int, CollectionPokemon>();
         var unrecognised = new List<UnrecognisedRow>();
         foreach (var row in rows)
         {
@@ -110,7 +110,7 @@ internal sealed partial class ImportQueue(IServiceScopeFactory scopes, TimeProvi
             }
             else
             {
-                matched.Add(pokemon);
+                matched.Add(row.Number, pokemon);
             }
         }
 
@@ -125,15 +125,61 @@ internal sealed partial class ImportQueue(IServiceScopeFactory scopes, TimeProvi
             return;
         }
 
-        db.CollectionPokemon.AddRange(matched);
+        var importedBefore = 0;
+        if (import.RetryOfId is { } previousId)
+        {
+            var previous = await CollectionImportEndpoints.LatestCompleted(db.CollectionImports.AsNoTracking()
+                    .Where(candidate => candidate.UserId == import.UserId))
+                .Include(candidate => candidate.UnrecognisedRows).FirstOrDefaultAsync(cancellationToken);
+            var error = previous?.Id == previousId
+                ? await PrepareRecoveryAsync(db, previous, work.Fingerprint, rows, matched, unrecognised, matcher, cancellationToken)
+                : "existingImport";
+            if (error is not null)
+            {
+                Complete(import, ImportStatus.Failed, error);
+                await db.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+                return;
+            }
+
+            importedBefore = previous!.ImportedCount;
+        }
+
+        db.CollectionPokemon.AddRange(matched.Values);
         db.UnrecognisedRows.AddRange(unrecognised);
-        import.ImportedCount = matched.Count;
+        import.ImportedCount = importedBefore + matched.Count;
         import.UnrecognisedCount = unrecognised.Count;
-        import.Status = matched.Count > 0 ? ImportStatus.Done : ImportStatus.Failed;
-        import.Error = matched.Count > 0 ? null : "noMatches";
-        import.FinishedAt = clock.GetUtcNow();
+        import.SourceFingerprint = matched.Count > 0 ? work.Fingerprint : null;
+        Complete(import, matched.Count > 0 ? ImportStatus.Done : ImportStatus.Failed,
+            matched.Count > 0 ? null : "noMatches");
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+    }
+
+    private void Complete(CollectionImport import, ImportStatus status, string? error)
+    {
+        import.Status = status;
+        import.Error = error;
+        import.FinishedAt = clock.GetUtcNow();
+    }
+
+    private static async Task<string?> PrepareRecoveryAsync(
+        AppDbContext db, CollectionImport previous, string fingerprint, GenieRow[] rows,
+        Dictionary<int, CollectionPokemon> matched, List<UnrecognisedRow> unrecognised, GenieMatcher matcher,
+        CancellationToken cancellationToken)
+    {
+        var saved = previous.SourceFingerprint is null
+            ? await db.CollectionPokemon.AsNoTracking()
+                .Where(pokemon => pokemon.UserId == previous.UserId && pokemon.ImportId == previous.Id)
+                .ToListAsync(cancellationToken)
+            : [];
+        if (!ImportRecovery.IsSameExport(previous, fingerprint, rows, matched, saved, matcher))
+        {
+            return "sourceMismatch";
+        }
+
+        ImportRecovery.KeepPreviouslySkipped(previous, matched, unrecognised);
+        return matched.Count == 0 ? "nothingRecovered" : null;
     }
 
     internal static async Task<bool> LockAccountAsync(AppDbContext db, Guid userId, CancellationToken cancellationToken) =>

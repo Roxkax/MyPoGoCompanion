@@ -16,7 +16,7 @@ public sealed record ImportRowResponse(int Row, string Name, string? Form, int? 
 
 public sealed record ImportReportResponse(
     Guid Id, ImportStatus Status, DateTimeOffset UploadedAt, int RowCount, int ImportedCount, int UnrecognisedCount,
-    string? Error, IReadOnlyList<ImportRowResponse> UnrecognisedRows);
+    string? Error, IReadOnlyList<ImportRowResponse> UnrecognisedRows, Guid? RetryOfId = null);
 
 internal static class CollectionImportEndpoints
 {
@@ -33,15 +33,10 @@ internal static class CollectionImportEndpoints
                 return await next(context);
             });
 
-        group.MapPost("", StartAsync).WithName("StartCollectionImport")
-            .WithSummary("Queues a UTF-8 Poke Genie CSV, up to 5 MiB, for a first collection import.")
-            .Accepts<string>("text/csv")
-            .WithMetadata(new RequestSizeLimitAttribute(MaxBytes + 1))
-            .ProducesProblem(StatusCodes.Status400BadRequest)
-            .ProducesProblem(StatusCodes.Status409Conflict)
-            .ProducesProblem(StatusCodes.Status413PayloadTooLarge)
-            .ProducesProblem(StatusCodes.Status415UnsupportedMediaType)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+        Upload(group.MapPost("", StartAsync).WithName("StartCollectionImport")
+            .WithSummary("Queues a UTF-8 Poke Genie CSV, up to 5 MiB, for a first collection import."));
+        Upload(group.MapPost("/{id:guid}/retry", RetryAsync).WithName("RetryCollectionImport")
+            .WithSummary("Queues recovery of skipped rows from the same export for the latest partial report."));
         group.MapGet("/latest", GetLatestAsync).WithName("GetLatestCollectionImport")
             .WithSummary("Reads the signed-in account's latest import progress or report.")
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -51,8 +46,28 @@ internal static class CollectionImportEndpoints
         return app;
     }
 
-    internal static async Task<Results<Accepted<ImportReportResponse>, ProblemHttpResult, UnauthorizedHttpResult>> StartAsync(
+    private static void Upload(RouteHandlerBuilder route) =>
+        route.Accepts<string>("text/csv")
+            .WithMetadata(new RequestSizeLimitAttribute(MaxBytes + 1))
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status413PayloadTooLarge)
+            .ProducesProblem(StatusCodes.Status415UnsupportedMediaType)
+            .ProducesProblem(422)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
+    internal static Task<Results<Accepted<ImportReportResponse>, ProblemHttpResult, UnauthorizedHttpResult>> StartAsync(
         HttpRequest request, ClaimsPrincipal user, AppDbContext db, ImportQueue queue, TimeProvider clock,
+        CancellationToken cancellationToken) =>
+        QueueAsync(null, request, user, db, queue, clock, cancellationToken);
+
+    internal static Task<Results<Accepted<ImportReportResponse>, ProblemHttpResult, UnauthorizedHttpResult>> RetryAsync(
+        Guid id, HttpRequest request, ClaimsPrincipal user, AppDbContext db, ImportQueue queue, TimeProvider clock,
+        CancellationToken cancellationToken) =>
+        QueueAsync(id, request, user, db, queue, clock, cancellationToken);
+
+    private static async Task<Results<Accepted<ImportReportResponse>, ProblemHttpResult, UnauthorizedHttpResult>> QueueAsync(
+        Guid? retryOfId, HttpRequest request, ClaimsPrincipal user, AppDbContext db, ImportQueue queue, TimeProvider clock,
         CancellationToken cancellationToken)
     {
         if (AccessTokens.UserId(user) is not { } userId)
@@ -95,17 +110,29 @@ internal static class CollectionImportEndpoints
 
             var now = clock.GetUtcNow();
             var cutoff = now - ImportQueue.Lifetime;
-            if (await db.CollectionImports.AnyAsync(import => import.UserId == userId && (import.Status == ImportStatus.Done
-                || (import.FinishedAt == null && import.UploadedAt > cutoff)), cancellationToken))
+            var owned = db.CollectionImports.AsNoTracking().Where(import => import.UserId == userId);
+            if (await owned.AnyAsync(import => import.FinishedAt == null && import.UploadedAt > cutoff, cancellationToken))
             {
                 return Problem(409, "existingImport");
             }
 
-            var import = new CollectionImport { UserId = userId, UploadedAt = now, Status = ImportStatus.Queued };
+            var latest = await LatestCompleted(owned).FirstOrDefaultAsync(cancellationToken);
+            if (retryOfId is null ? latest is not null : latest?.Id != retryOfId || latest.UnrecognisedCount <= 0)
+            {
+                return Problem(409, "existingImport");
+            }
+
+            var fingerprint = ImportRecovery.Fingerprint(csv);
+            if (latest?.SourceFingerprint is { } expected && expected != fingerprint)
+            {
+                return Problem(422, "sourceMismatch");
+            }
+
+            var import = new CollectionImport { UserId = userId, UploadedAt = now, Status = ImportStatus.Queued, RetryOfId = retryOfId };
             db.CollectionImports.Add(import);
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            handedOff = queue.Enqueue(new(import.Id, now, csv));
+            handedOff = queue.Enqueue(new(import.Id, now, csv, fingerprint));
             if (!handedOff)
             {
                 import.Status = ImportStatus.Failed;
@@ -151,7 +178,19 @@ internal static class CollectionImportEndpoints
 
     internal static Task<Results<Ok<ImportReportResponse>, NotFound>> GetLatestAsync(
         ClaimsPrincipal user, AppDbContext db, TimeProvider clock, CancellationToken cancellationToken) =>
-        GetReportAsync(Owned(db, user), clock, cancellationToken);
+        GetLatestVisibleAsync(Owned(db, user), clock, cancellationToken);
+
+    private static Task<Results<Ok<ImportReportResponse>, NotFound>> GetLatestVisibleAsync(
+        IQueryable<CollectionImport> owned, TimeProvider clock, CancellationToken cancellationToken)
+    {
+        var cutoff = clock.GetUtcNow() - ImportQueue.Lifetime;
+        return GetReportAsync(owned.Where(import => import.RetryOfId == null || import.Status == ImportStatus.Done
+            || (import.FinishedAt == null && import.UploadedAt > cutoff)), clock, cancellationToken);
+    }
+
+    internal static IOrderedQueryable<CollectionImport> LatestCompleted(IQueryable<CollectionImport> imports) =>
+        imports.Where(import => import.Status == ImportStatus.Done)
+            .OrderByDescending(import => import.UploadedAt).ThenByDescending(import => import.Id);
 
     internal static Task<Results<Ok<ImportReportResponse>, NotFound>> GetAsync(
         Guid id, ClaimsPrincipal user, AppDbContext db, TimeProvider clock, CancellationToken cancellationToken) =>
@@ -178,7 +217,7 @@ internal static class CollectionImportEndpoints
         return new(import.Id, expired ? ImportStatus.Failed : import.Status, import.UploadedAt, import.RowCount,
             import.ImportedCount, import.UnrecognisedCount, expired ? "processingFailed" : import.Error,
             [.. import.UnrecognisedRows.OrderBy(row => row.RowNumber)
-                .Select(row => new ImportRowResponse(row.RowNumber, row.Name, row.Form, row.Cp, row.Reason))]);
+                .Select(row => new ImportRowResponse(row.RowNumber, row.Name, row.Form, row.Cp, row.Reason))], import.RetryOfId);
     }
 
     private static ProblemHttpResult Problem(int status, string code) =>

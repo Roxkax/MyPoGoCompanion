@@ -61,13 +61,24 @@ export function CollectionHome() {
 
 export function CollectionUpload() {
   const { t } = useTranslation()
+  return (
+    <Card className="collection-import" as="section" aria-labelledby="upload-heading">
+      <h2 id="upload-heading">{t('collectionImport.upload')}</h2>
+      <UploadForm />
+    </Card>
+  )
+}
+
+function UploadForm({ retryOfId }: { retryOfId?: string }) {
+  const { t } = useTranslation()
   const { state, session } = useAuth()
   const navigate = useNavigate()
   const query = useQueryClient()
   const [file, setFile] = useState<File>()
   const tooLarge = !!file && file.size > maxCsvBytes
   const upload = useMutation({
-    mutationFn: async (selected: File) => uploadCsv(selected, await session.getAccessToken()),
+    mutationFn: async (selected: File) =>
+      uploadCsv(selected, await session.getAccessToken(), retryOfId),
     onSuccess: (report) => {
       if (state.status === 'signedIn') {
         query.setQueryData(importKey(state.user.id), report)
@@ -82,44 +93,53 @@ export function CollectionUpload() {
       ? 'invalidCsv'
       : status === 413
         ? 'tooLarge'
-        : status === 409
-          ? 'existingImport'
-          : status === 503
-            ? 'busy'
-            : 'uploadError'
+        : status === 422
+          ? 'sourceMismatch'
+          : status === 409
+            ? retryOfId
+              ? 'retryUnavailable'
+              : 'existingImport'
+            : status === 503
+              ? 'busy'
+              : 'uploadError'
 
   return (
-    <Card className="collection-import" as="section" aria-labelledby="upload-heading">
-      <h2 id="upload-heading">{t('collectionImport.upload')}</h2>
-      <p id="csv-help">{t('collectionImport.fileHelp')}</p>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault()
-          if (file && !tooLarge && !upload.isPending) upload.mutate(file)
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (file && !tooLarge && !upload.isPending) upload.mutate(file)
+      }}
+    >
+      <p id="csv-help">
+        {t(retryOfId ? 'collectionImport.retryHelp' : 'collectionImport.fileHelp')}
+      </p>
+      <label htmlFor="genie-csv">{t('collectionImport.file')}</label>
+      <input
+        id="genie-csv"
+        type="file"
+        accept=".csv,text/csv"
+        aria-describedby="csv-help"
+        required
+        disabled={upload.isPending}
+        onChange={(event) => {
+          setFile(event.currentTarget.files?.[0])
+          upload.reset()
         }}
-      >
-        <label htmlFor="genie-csv">{t('collectionImport.file')}</label>
-        <input
-          id="genie-csv"
-          type="file"
-          accept=".csv,text/csv"
-          aria-describedby="csv-help"
-          required
-          disabled={upload.isPending}
-          onChange={(event) => {
-            setFile(event.currentTarget.files?.[0])
-            upload.reset()
-          }}
-        />
-        {tooLarge || upload.isError ? (
-          <p role="alert">{t(`collectionImport.errors.${tooLarge ? 'tooLarge' : uploadIssue}`)}</p>
-        ) : null}
-        {status === 409 ? <Link to="/collection">{t('titles.collection')}</Link> : null}
-        <button className="button" type="submit" disabled={!file || tooLarge || upload.isPending}>
-          {upload.isPending ? t('collectionImport.uploading') : t('collectionImport.start')}
-        </button>
-      </form>
-    </Card>
+      />
+      {tooLarge || upload.isError ? (
+        <p role="alert">{t(`collectionImport.errors.${tooLarge ? 'tooLarge' : uploadIssue}`)}</p>
+      ) : null}
+      {status === 409 ? <Link to="/collection">{t('titles.collection')}</Link> : null}
+      <button className="button" type="submit" disabled={!file || tooLarge || upload.isPending}>
+        {t(
+          upload.isPending
+            ? 'collectionImport.uploading'
+            : retryOfId
+              ? 'collectionImport.retrySkipped'
+              : 'collectionImport.start',
+        )}
+      </button>
+    </form>
   )
 }
 
@@ -202,9 +222,14 @@ function ImportResult({ report }: { report: ImportReport }) {
   const { t } = useTranslation()
   const [visible, setVisible] = useState(pageSize)
   const issue =
-    report.error === 'invalidCsv' || report.error === 'noMatches'
+    report.error === 'invalidCsv' ||
+    report.error === 'noMatches' ||
+    report.error === 'sourceMismatch' ||
+    report.error === 'nothingRecovered'
       ? report.error
-      : 'processingFailed'
+      : report.error === 'existingImport'
+        ? 'retryUnavailable'
+        : 'processingFailed'
   return (
     <Card className="collection-import" as="section" aria-labelledby="import-result-heading">
       <h2 id="import-result-heading">
@@ -215,11 +240,23 @@ function ImportResult({ report }: { report: ImportReport }) {
       ) : (
         <>
           <p role="alert">{t(`collectionImport.errors.${issue}`)}</p>
-          <Link className="button" to="/collection/upload">
-            {t('collectionImport.upload')}
-          </Link>
+          {report.retryOfId ? (
+            <Link className="button" to={reportPath(report.retryOfId)}>
+              {t('collectionImport.previousReport')}
+            </Link>
+          ) : (
+            <Link className="button" to="/collection/upload">
+              {t('collectionImport.upload')}
+            </Link>
+          )}
         </>
       )}
+      {report.status === 'Done' && report.unrecognisedCount > 0 ? (
+        <UploadForm retryOfId={report.id} />
+      ) : null}
+      {report.retryOfId && report.status === 'Done' ? (
+        <Link to={reportPath(report.retryOfId)}>{t('collectionImport.previousReport')}</Link>
+      ) : null}
       {report.unrecognisedCount > 0 ? (
         <>
           <h3>{t('collectionImport.unrecognised', { count: report.unrecognisedCount })}</h3>

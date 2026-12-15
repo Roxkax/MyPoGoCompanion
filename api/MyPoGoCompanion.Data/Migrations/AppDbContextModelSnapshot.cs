@@ -1695,9 +1695,18 @@ namespace MyPoGoCompanion.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("new_count");
 
+                    b.Property<Guid?>("RetryOfId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("retry_of_id");
+
                     b.Property<int>("RowCount")
                         .HasColumnType("integer")
                         .HasColumnName("row_count");
+
+                    b.Property<string>("SourceFingerprint")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("source_fingerprint");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -1718,6 +1727,9 @@ namespace MyPoGoCompanion.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_collection_imports");
+
+                    b.HasIndex("RetryOfId")
+                        .HasDatabaseName("ix_collection_imports_retry_of_id");
 
                     b.HasIndex("UserId", "UploadedAt")
                         .HasDatabaseName("ix_collection_imports_user_id_uploaded_at");
@@ -2618,6 +2630,12 @@ namespace MyPoGoCompanion.Data.Migrations
 
             modelBuilder.Entity("MyPoGoCompanion.Data.Users.CollectionImport", b =>
                 {
+                    b.HasOne("MyPoGoCompanion.Data.Users.CollectionImport", null)
+                        .WithMany()
+                        .HasForeignKey("RetryOfId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_collection_imports_collection_imports_retry_of_id");
+
                     b.HasOne("MyPoGoCompanion.Data.Users.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")

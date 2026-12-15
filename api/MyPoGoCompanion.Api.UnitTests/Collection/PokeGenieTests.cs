@@ -92,6 +92,41 @@ public sealed class PokeGenieTests
         Assert.Equal("pm25.cFALL_2018", matcher.Match(pikachu with { Costume = null, Form = "Fall 2018" }, default, default).Pokemon?.CostumeSprite);
     }
 
+    [Theory]
+    [InlineData(888, "zacian_hero", "Zacian (Hero)", "Hero")]
+    [InlineData(889, "zamazenta_hero", "Zamazenta (Hero)", "Hero")]
+    [InlineData(710, "pumpkaboo_small", "Pumpkaboo (Small)", "Small")]
+    [InlineData(648, "meloetta_aria", "Meloetta (Aria)", "Aria")]
+    [InlineData(916, "oinkologne", "Oinkologne", "Male")]
+    public void MatchesExplicitDefaultForm(int dex, string id, string name, string token)
+    {
+        var matcher = new GenieMatcher([Form(id, dex, name)], [], []);
+        var row = new GeniePokemon(dex, token, null, 100, 12, 12, 12, 5, null, null, null,
+            Alignment.Normal, false, false, false, null, null, null);
+        Assert.Equal(id, matcher.Match(row, default, default).Pokemon?.FormId);
+    }
+
+    [Theory]
+    [InlineData("Dynamic Punch", "DYNAMIC_PUNCH")]
+    [InlineData("Dynamic Punch+", "DYNAMIC_PUNCH_PLUS")]
+    [InlineData("DYNAMIC_PUNCH_PLUS", "DYNAMIC_PUNCH_PLUS")]
+    [InlineData("Dynamic-Punch", "DYNAMIC_PUNCH")]
+    [InlineData("Dynamic Punch +", "DYNAMIC_PUNCH_PLUS")]
+    [InlineData("Dynamic Punch++", null)]
+    public void PrefersExactChargedMoveAndKeepsPlusDistinct(string token, string? expected)
+    {
+        var matcher = new GenieMatcher([Form("dusknoir", 477, "Dusknoir")], [],
+            [
+                new Move { Id = "DYNAMIC_PUNCH", NameEn = "Dynamic Punch", TypeId = "fighting", Kind = MoveKind.Charged },
+                new Move { Id = "DYNAMIC_PUNCH_PLUS", NameEn = "Dynamic Punch+", TypeId = "fighting", Kind = MoveKind.Charged },
+            ]);
+        var row = new GeniePokemon(477, null, null, 100, 12, 12, 12, 5, null, token, null,
+            Alignment.Normal, false, false, false, null, null, null);
+        var (pokemon, issue) = matcher.Match(row, default, default);
+        Assert.Equal(expected, pokemon?.ChargedMove1Id);
+        Assert.Equal(expected is null ? ImportIssue.UnknownMove : (ImportIssue?)null, issue);
+    }
+
     private static Form Form(string id, int dex, string name, bool isDefault = true) =>
         new() { Id = id, Dex = dex, NameEn = name, IsDefault = isDefault, Type1Id = "normal" };
 

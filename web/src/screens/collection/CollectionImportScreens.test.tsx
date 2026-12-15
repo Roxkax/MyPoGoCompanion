@@ -79,3 +79,76 @@ it('keeps the chosen file after the server rejects it', async () => {
   expect(input.files?.[0]?.name).toBe('bad.csv')
   expect(screen.getByRole('button', { name: 'Import collection' })).toBeEnabled()
 })
+
+it('opens a partial report from Collection and retries only through its scoped upload', async () => {
+  const recoveredId = 'b3b84d81-c9e8-4483-9dd8-44039f437e93'
+  const send = vi.fn(async (request: Request) => {
+    const path = new URL(request.url).pathname
+    if (path === '/freshness') return Response.json({ gameData: fresh, liveData: fresh })
+    if (path === '/collection/imports/latest' || path === `/collection/imports/${id}`)
+      return Response.json(report)
+    if (path === `/collection/imports/${id}/retry`)
+      return Response.json({ ...queued, id: recoveredId, retryOfId: id }, { status: 202 })
+    if (path === `/collection/imports/${recoveredId}`)
+      return Response.json({
+        ...report,
+        id: recoveredId,
+        retryOfId: id,
+        importedCount: 2,
+        unrecognisedCount: 0,
+        unrecognisedRows: [],
+      })
+    return new Response(null, { status: 404 })
+  })
+  vi.stubGlobal('fetch', send)
+  const user = userEvent.setup()
+  renderApp('/collection', { user: ash })
+
+  await user.click(await screen.findByRole('link', { name: 'Import report' }))
+  expect(await screen.findByText('1 Pokémon imported')).toBeVisible()
+  expect(screen.getByText(/original, unchanged Poke Genie CSV/)).toBeVisible()
+  const retry = screen.getByRole('button', { name: 'Retry skipped rows' })
+  expect(retry).toBeDisabled()
+  await user.upload(
+    screen.getByLabelText('Poke Genie CSV file'),
+    new File(['synthetic'], 'original.csv'),
+  )
+  fireEvent.submit(retry.closest('form')!)
+
+  await waitFor(() => expect(currentAddress()).toBe(`/collection/imports/${recoveredId}`))
+  expect(await screen.findByText('2 Pokémon imported')).toBeVisible()
+  expect(screen.getByRole('link', { name: 'Previous import report' })).toHaveAttribute(
+    'href',
+    `/collection/imports/${id}`,
+  )
+  expect(screen.queryByRole('button', { name: 'Retry skipped rows' })).not.toBeInTheDocument()
+  expect(
+    send.mock.calls
+      .filter(([request]) => request.method === 'POST')
+      .map(([request]) => new URL(request.url).pathname),
+  ).toEqual([`/collection/imports/${id}/retry`])
+})
+
+it('explains a rejected recovery file and links back to the original partial report', async () => {
+  const rejectedId = 'b3b84d81-c9e8-4483-9dd8-44039f437e94'
+  vi.stubGlobal('fetch', async (request: Request) => {
+    const path = new URL(request.url).pathname
+    if (path === `/collection/imports/${rejectedId}`)
+      return Response.json({
+        ...queued,
+        id: rejectedId,
+        retryOfId: id,
+        status: 'Failed',
+        error: 'sourceMismatch',
+      })
+    return new Response(null, { status: 404 })
+  })
+  renderApp(`/collection/imports/${rejectedId}`, { user: ash })
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Choose the original, unchanged CSV')
+  expect(screen.getByRole('link', { name: 'Previous import report' })).toHaveAttribute(
+    'href',
+    `/collection/imports/${id}`,
+  )
+  expect(screen.queryByRole('link', { name: 'Upload Poke Genie CSV' })).not.toBeInTheDocument()
+})

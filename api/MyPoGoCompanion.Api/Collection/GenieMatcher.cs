@@ -10,10 +10,8 @@ internal sealed class GenieMatcher(IEnumerable<Form> forms, IEnumerable<Costume>
 {
     private readonly ILookup<int, Form> _forms = forms.ToLookup(form => form.Dex);
     private readonly ILookup<int, Costume> _costumes = costumes.ToLookup(costume => costume.Dex);
-    private readonly ILookup<(MoveKind, string), string> _moves = moves
-        .SelectMany(move => new[] { Key(move.Id), Key(move.NameEn), Key(move.NamePt) }
-            .Distinct().Where(name => name.Length > 0).Select(name => (move.Kind, Name: name, move.Id)))
-        .ToLookup(move => (move.Kind, move.Name), move => move.Id);
+    private readonly ILookup<(MoveKind, string), string> _exactMoves = MoveNames(moves, ExactMoveKey);
+    private readonly ILookup<(MoveKind, string), string> _moves = MoveNames(moves, value => Key(value, keepPlus: true));
 
     internal (CollectionPokemon? Pokemon, ImportIssue? Issue) Match(GeniePokemon row, Guid userId, Guid importId)
     {
@@ -93,13 +91,38 @@ internal sealed class GenieMatcher(IEnumerable<Form> forms, IEnumerable<Costume>
         }, null);
     }
 
-    private string? MoveId(MoveKind kind, string? name) =>
-        _moves[(kind, Key(name))].Take(2).ToArray() is [var id] ? id : null;
+    internal bool MatchesSpeciesName(GenieRow row, CollectionPokemon copy)
+    {
+        var name = Key(row.Name);
+        return name.Length > 0 && _forms[row.Pokemon!.Dex].Any(form => form.Id == copy.FormId
+            && (name == Key(form.Species?.NameEn) || name == Key(form.Species?.NamePt)
+                || name == Key(form.NameEn) || name == Key(form.NamePt)));
+    }
+
+    private string? MoveId(MoveKind kind, string? name)
+    {
+        var exact = _exactMoves[(kind, ExactMoveKey(name))].Take(2).ToArray();
+        var candidates = exact.Length == 0 ? _moves[(kind, Key(name, keepPlus: true))].Take(2).ToArray() : exact;
+        return candidates is [var id] ? id : null;
+    }
+
+    private static ILookup<(MoveKind, string), string> MoveNames(IEnumerable<Move> moves, Func<string?, string> key) =>
+        moves.SelectMany(move => new[] { key(move.Id), key(move.NameEn), key(move.NamePt) }
+            .Distinct().Where(name => name.Length > 0).Select(name => (move.Kind, Name: name, move.Id)))
+            .ToLookup(move => (move.Kind, move.Name), move => move.Id);
+
+    private static string ExactMoveKey(string? value) => value?.Trim().ToUpperInvariant() ?? "";
 
     private static IEnumerable<string> FormNames(Form form, Form defaultForm)
     {
-        yield return FormKey(PokedexNames.LabelEn(form.NameEn, form.IsDefault));
-        yield return FormKey(PokedexNames.LabelPt(form.NamePt, form.Species?.NamePt, form.IsDefault));
+        // The Pokédex hides labels for its default forms. Exports can still name them explicitly.
+        yield return FormKey(PokedexNames.LabelEn(form.NameEn, isDefault: false));
+        yield return FormKey(PokedexNames.LabelPt(form.NamePt, form.Species?.NamePt, isDefault: false));
+        if (form is { Dex: 916, Id: "oinkologne" })
+        {
+            yield return "male";
+        }
+
         foreach (var (name, baseName) in new[]
         {
             (form.NameEn, defaultForm.NameEn),
@@ -130,7 +153,7 @@ internal sealed class GenieMatcher(IEnumerable<Form> forms, IEnumerable<Costume>
         var key => key,
     };
 
-    private static string Key(string? value)
+    private static string Key(string? value, bool keepPlus = false)
     {
         if (value is null)
         {
@@ -140,7 +163,7 @@ internal sealed class GenieMatcher(IEnumerable<Form> forms, IEnumerable<Costume>
         var key = new StringBuilder(value.Length);
         foreach (var character in value.Normalize(NormalizationForm.FormD))
         {
-            if (char.IsLetterOrDigit(character))
+            if (char.IsLetterOrDigit(character) || (keepPlus && character == '+'))
             {
                 key.Append(char.ToLowerInvariant(character));
             }

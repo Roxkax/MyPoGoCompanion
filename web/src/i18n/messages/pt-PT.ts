@@ -319,6 +319,10 @@ export const ptPT: Messages<typeof en> = {
     upload: 'Carregar CSV do Poke Genie',
     fileHelp:
       'Exporta a tua coleção do Poke Genie em CSV e escolhe aqui o ficheiro. Máximo de 5 MiB.',
+    retryHelp:
+      'Escolhe o CSV original do Poke Genie, sem alterações. Só as linhas anteriormente ignoradas podem ser adicionadas. Máximo de 5 MiB.',
+    retrySkipped: 'Tentar novamente as linhas ignoradas',
+    previousReport: 'Relatório anterior da importação',
     file: 'Ficheiro CSV do Poke Genie',
     start: 'Importar coleção',
     uploading: 'A carregar…',
@@ -348,6 +352,11 @@ export const ptPT: Messages<typeof en> = {
     errors: {
       invalidCsv:
         'Escolhe um CSV UTF-8 válido do Poke Genie com pelo menos um Pokémon e no máximo 20 000 linhas.',
+      sourceMismatch:
+        'Não foi possível verificar este ficheiro com a importação original. Escolhe o CSV original, sem alterações.',
+      nothingRecovered: 'Não foi possível recuperar mais linhas desta exportação.',
+      retryUnavailable:
+        'Já não é possível tentar novamente a partir deste relatório. Abre a Coleção para veres o relatório atual.',
       tooLarge: 'Escolhe um CSV com 5 MiB ou menos.',
       existingImport: 'Já tens uma importação. Abre a Coleção para ver o progresso ou o relatório.',
       busy: 'O serviço de importação está ocupado. Tenta novamente em breve.',
