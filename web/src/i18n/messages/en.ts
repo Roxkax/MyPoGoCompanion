@@ -2,6 +2,27 @@
 // fails otherwise. Plurals use i18next's suffixes: key_one, key_other.
 
 export const en = {
+  eggs: {
+    title: 'Eggs',
+    pool: 'Egg pool',
+    kinds: {
+      TwoKm: '2 km',
+      FiveKm: '5 km',
+      SevenKm: '7 km',
+      TenKm: '10 km',
+      TwelveKm: '12 km',
+      Route: 'Route',
+      AdventureSyncFiveKm: 'Adventure Sync · 5 km',
+      AdventureSyncTenKm: 'Adventure Sync · 10 km',
+    },
+    perfectCp: '100% CP {{cp}}',
+    unknownCp: '100% CP unavailable',
+    hatchCount_zero: 'No Pokémon listed for this egg pool right now.',
+    hatchCount_one: '{{count}} Pokémon can hatch from these eggs right now.',
+    hatchCount_other: '{{count}} Pokémon can hatch from these eggs right now.',
+    hatchLevel: '100% CP at hatch level (20).',
+    researchLevel: '100% CP at research encounter level (15).',
+  },
   event: {
     notFound: 'Event not found.',
     copies: 'Your Pokémon',
@@ -159,10 +180,6 @@ export const en = {
     event: {
       name: 'Event details',
       text: 'What the event brings, its bonuses and your copies of the featured Pokémon.',
-    },
-    eggs: {
-      name: 'Eggs & research',
-      text: 'What hatches from each egg and what research gives, with hundo CPs.',
     },
     pokedex: {
       name: 'Pokédex',
