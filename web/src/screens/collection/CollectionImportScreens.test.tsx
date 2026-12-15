@@ -198,6 +198,13 @@ it('previews a replacement, requires confirmation and opens the grouped change r
       return Response.json({ ...preview, status: confirmed ? 'Done' : preview.status })
     if (path === `/collection/imports/${replacementId}/changes`)
       return Response.json([
+        {
+          id: 'changed',
+          kind: 'Changed',
+          what: ['evolved', 'powered-up', 'new-moves'],
+          before: { ...gible, fastMoveId: 'MUD_SHOT' },
+          after: { ...gible, nameEn: 'Gabite', cp: 600, chargedMoves: ['DIG'] },
+        },
         { id: 'new', kind: 'New', what: [], before: null, after: gible },
         { id: 'gone', kind: 'Gone', what: [], before: gible, after: null },
       ])
@@ -221,6 +228,8 @@ it('previews a replacement, requires confirmation and opens the grouped change r
   fireEvent.submit(confirm.closest('form')!)
   await user.click(await screen.findByRole('link', { name: 'All changes' }, { timeout: 5000 }))
   expect(await screen.findByRole('region', { name: 'Gone' })).toBeVisible()
+  expect(screen.getByText(/Gible.*mud shot.*Gabite.*dig/)).toBeVisible()
+  expect(screen.getByText(/Evolved.*Powered up/)).toBeVisible()
   await user.click(screen.getByRole('button', { name: /^New$/ }))
   expect(screen.queryByRole('region', { name: 'Gone' })).not.toBeInTheDocument()
   expect(screen.getByRole('region', { name: 'New' })).toHaveTextContent('Gible')
@@ -228,4 +237,46 @@ it('previews a replacement, requires confirmation and opens the grouped change r
     '/collection/imports/replacement',
     `/collection/imports/${replacementId}/replace`,
   ])
+})
+
+it('explains an incomplete preview and offers a new upload without enabling confirmation', async () => {
+  const rejectedId = 'b3b84d81-c9e8-4483-9dd8-44039f437e96'
+  vi.stubGlobal('fetch', async (request: Request) =>
+    new URL(request.url).pathname === `/collection/imports/${rejectedId}`
+      ? Response.json({
+          ...report,
+          id: rejectedId,
+          replacesId: id,
+          status: 'Failed',
+          error: 'incompleteReplacement',
+        })
+      : new Response(null, { status: 404 }),
+  )
+  renderApp(`/collection/imports/${rejectedId}`, { user: ash })
+
+  expect(await screen.findByRole('link', { name: 'Upload new export' })).toHaveAttribute(
+    'href',
+    '/collection/upload?replace=1',
+  )
+  expect(screen.getByRole('link', { name: 'Previous import report' })).toHaveAttribute(
+    'href',
+    `/collection/imports/${id}`,
+  )
+  expect(screen.queryByRole('button', { name: 'Replace collection' })).not.toBeInTheDocument()
+})
+
+it('lets the owner retry loading the change history', async () => {
+  let failed = true
+  vi.stubGlobal('fetch', async (request: Request) => {
+    if (new URL(request.url).pathname !== `/collection/imports/${id}/changes`)
+      return new Response(null, { status: 404 })
+    return failed ? Response.json({}, { status: 404 }) : Response.json([])
+  })
+  const user = userEvent.setup()
+  renderApp(`/collection/imports/${id}/changes`, { user: ash })
+
+  expect(await screen.findByRole('alert')).toBeVisible()
+  failed = false
+  await user.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(await screen.findByText('No changes to show.')).toBeVisible()
 })
