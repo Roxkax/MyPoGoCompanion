@@ -24,6 +24,8 @@ public sealed class CollectionImportEndpointsTests
         var result = await CollectionImportEndpoints.StartAsync(request, new ClaimsPrincipal(), kit.Db, queue, kit.Clock, Ct);
 
         Assert.IsType<UnauthorizedHttpResult>(result.Result);
+        var retry = await CollectionImportEndpoints.RetryAsync(Guid.NewGuid(), request, new ClaimsPrincipal(), kit.Db, queue, kit.Clock, Ct);
+        Assert.IsType<UnauthorizedHttpResult>(retry.Result);
     }
 
     [Theory]
@@ -116,6 +118,42 @@ public sealed class CollectionImportEndpointsTests
         var failed = Assert.IsType<Ok<ImportReportResponse>>(expired.Result).Value!;
         Assert.Equal(ImportStatus.Failed, failed.Status);
         Assert.Equal("processingFailed", failed.Error);
+    }
+
+    [Fact]
+    public async Task ExpiredRetryLeavesItsPartialSourceReachableFromCollection()
+    {
+        using var kit = new AuthTestKit();
+        var user = await kit.AddUserAsync("retry@example.test");
+        var previous = new CollectionImport
+        {
+            UserId = user.Id,
+            UploadedAt = kit.Clock.Now.AddMinutes(-5),
+            FinishedAt = kit.Clock.Now.AddMinutes(-4),
+            Status = ImportStatus.Done,
+            ImportedCount = 2,
+            UnrecognisedCount = 1,
+        };
+        var attempt = new CollectionImport
+        {
+            UserId = user.Id,
+            RetryOfId = previous.Id,
+            UploadedAt = kit.Clock.Now,
+            Status = ImportStatus.Reading,
+        };
+        kit.Db.AddRange(previous, attempt);
+        await kit.Db.SaveChangesAsync(Ct);
+
+        var active = await CollectionImportEndpoints.GetLatestAsync(Signed(user.Id), kit.Db, kit.Clock, Ct);
+        Assert.Equal(attempt.Id, Assert.IsType<Ok<ImportReportResponse>>(active.Result).Value!.Id);
+
+        kit.Clock.Advance(ImportQueue.Lifetime);
+        var latest = await CollectionImportEndpoints.GetLatestAsync(Signed(user.Id), kit.Db, kit.Clock, Ct);
+        Assert.Equal(previous.Id, Assert.IsType<Ok<ImportReportResponse>>(latest.Result).Value!.Id);
+
+        var report = await CollectionImportEndpoints.GetAsync(attempt.Id, Signed(user.Id), kit.Db, kit.Clock, Ct);
+        var expired = Assert.IsType<Ok<ImportReportResponse>>(report.Result).Value!;
+        Assert.Equal((ImportStatus.Failed, previous.Id), (expired.Status, expired.RetryOfId));
     }
 
     private static ClaimsPrincipal Signed(Guid id) => new(new ClaimsIdentity([new Claim("sub", id.ToString())], "test"));

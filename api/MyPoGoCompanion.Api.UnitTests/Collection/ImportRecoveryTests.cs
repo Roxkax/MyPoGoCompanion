@@ -8,7 +8,11 @@ public sealed class ImportRecoveryTests
 {
     private static readonly Form _source = new()
     {
-        Id = "zacian_hero", Dex = 888, IsDefault = true, NameEn = "Zacian (Hero)", Type1Id = "fairy",
+        Id = "zacian_hero",
+        Dex = 888,
+        IsDefault = true,
+        NameEn = "Zacian (Hero)",
+        Type1Id = "fairy",
         Species = new Species { Dex = 888, NameEn = "Zacian", FamilyId = "zacian" },
     };
 
