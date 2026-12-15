@@ -97,6 +97,7 @@ internal sealed class CollectionPokemonConfiguration : IEntityTypeConfiguration<
             table.HasCheckConstraint("ck_collection_pokemon_gender", "gender in ('male', 'female')");
         });
         builder.Property(pokemon => pokemon.Level).HasPrecision(3, 1);
+        builder.Property(pokemon => pokemon.CostumeSprite).HasMaxLength(120);
         builder.Property(pokemon => pokemon.ChargedMove1Id).HasColumnName("charged_move1_id");
         builder.Property(pokemon => pokemon.ChargedMove2Id).HasColumnName("charged_move2_id");
         builder.HasIndex(pokemon => new { pokemon.UserId, pokemon.FormId });

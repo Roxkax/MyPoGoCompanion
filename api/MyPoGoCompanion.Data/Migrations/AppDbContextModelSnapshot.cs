@@ -18,7 +18,7 @@ namespace MyPoGoCompanion.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -1755,6 +1755,11 @@ namespace MyPoGoCompanion.Data.Migrations
                     b.Property<string>("ChargedMove2Id")
                         .HasColumnType("text")
                         .HasColumnName("charged_move2_id");
+
+                    b.Property<string>("CostumeSprite")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("costume_sprite");
 
                     b.Property<int>("Cp")
                         .HasColumnType("integer")

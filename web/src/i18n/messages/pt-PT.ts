@@ -314,6 +314,60 @@ export const ptPT: Messages<typeof en> = {
     aiText:
       'Inicia sessão para fazeres perguntas sobre Pokémon GO, com respostas a partir dos dados da app.',
   },
+  collectionImport: {
+    intro: 'Carrega a exportação do Poke Genie para começar a tua coleção.',
+    upload: 'Carregar CSV do Poke Genie',
+    fileHelp:
+      'Exporta a tua coleção do Poke Genie em CSV e escolhe aqui o ficheiro. Máximo de 5 MiB.',
+    file: 'Ficheiro CSV do Poke Genie',
+    start: 'Importar coleção',
+    uploading: 'A carregar…',
+    loading: 'A carregar a importação…',
+    loadError: 'Não foi possível carregar a importação.',
+    missing: 'Não foi possível encontrar esta importação.',
+    retry: 'Tentar novamente',
+    running: 'A importar a tua coleção',
+    viewProgress: 'Ver progresso da importação',
+    steps: {
+      Queued: 'À espera de começar',
+      Reading: 'A ler e validar a exportação do Poke Genie',
+      Matching: 'A identificar Pokémon na Pokédex',
+      Saving: 'A guardar a tua coleção',
+    },
+    rows_one: '{{count}} linha na exportação',
+    rows_other: '{{count}} linhas na exportação',
+    leave: 'Podes sair deste ecrã e abrir o relatório na Coleção.',
+    complete: 'Importação concluída',
+    failed: 'A importação falhou',
+    imported_one: '{{count}} Pokémon importado',
+    imported_other: '{{count}} Pokémon importados',
+    unrecognised_one: '{{count}} linha não reconhecida',
+    unrecognised_other: '{{count}} linhas não reconhecidas',
+    row: 'Linha {{row}}',
+    more: 'Mostrar mais linhas',
+    errors: {
+      invalidCsv:
+        'Escolhe um CSV UTF-8 válido do Poke Genie com pelo menos um Pokémon e no máximo 20 000 linhas.',
+      tooLarge: 'Escolhe um CSV com 5 MiB ou menos.',
+      existingImport: 'Já tens uma importação. Abre a Coleção para ver o progresso ou o relatório.',
+      busy: 'O serviço de importação está ocupado. Tenta novamente em breve.',
+      uploadError: 'Não foi possível enviar o ficheiro. Tenta novamente.',
+      processingFailed: 'Não foi possível concluir a importação. Carrega novamente o ficheiro.',
+      noMatches:
+        'Não foi possível importar Pokémon. Revê as linhas abaixo e tenta com um ficheiro corrigido.',
+    },
+    reasons: {
+      InvalidRow: 'Não foi possível ler a linha do CSV.',
+      InvalidStats: 'O número da Pokédex, o PC, os IV ou o nível estão em falta ou são inválidos.',
+      InvalidDetails:
+        'Não foi possível ler a data de captura, o género ou outro detalhe do registo.',
+      UnknownSpecies: 'Este número da Pokédex é desconhecido.',
+      UnknownForm: 'Não foi possível identificar esta forma.',
+      UnknownCostume: 'Não foi possível associar este fato à forma.',
+      AmbiguousForm: 'Foi encontrada mais de uma forma ou fato.',
+      UnknownMove: 'Não foi possível identificar um ou mais ataques.',
+    },
+  },
   settings: {
     language: 'Idioma',
     languageNote:

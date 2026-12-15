@@ -868,6 +868,248 @@
         ]
       }
     },
+    "/collection/imports": {
+      "post": {
+        "tags": [
+          "Collection"
+        ],
+        "summary": "Queues a UTF-8 Poke Genie CSV, up to 5 MiB, for a first collection import.",
+        "operationId": "StartCollectionImport",
+        "requestBody": {
+          "content": {
+            "text/csv": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportReportResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+                  "title": "Bad Request",
+                  "status": 400,
+                  "detail": "What was wrong with the request, written for people."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.2",
+                  "title": "Unauthorized",
+                  "status": 401
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+                  "title": "Conflict",
+                  "status": 409,
+                  "detail": "A daily import is already running (started 2 minutes ago)."
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110#section-15.6.4",
+                  "title": "Service Unavailable",
+                  "status": 503,
+                  "detail": "Sign-in isn't set up on this server yet."
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/collection/imports/latest": {
+      "get": {
+        "tags": [
+          "Collection"
+        ],
+        "summary": "Reads the signed-in account's latest import progress or report.",
+        "operationId": "GetLatestCollectionImport",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportReportResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.2",
+                  "title": "Unauthorized",
+                  "status": 401
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+                  "title": "Not Found",
+                  "status": 404
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/collection/imports/{id}": {
+      "get": {
+        "tags": [
+          "Collection"
+        ],
+        "summary": "Reads one import owned by the signed-in account.",
+        "operationId": "GetCollectionImport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportReportResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.2",
+                  "title": "Unauthorized",
+                  "status": 401
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+                  "title": "Not Found",
+                  "status": 404
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/admin/users": {
       "get": {
         "tags": [
@@ -2779,6 +3021,132 @@
           "Unhealthy",
           "Degraded",
           "Healthy"
+        ],
+        "type": "string"
+      },
+      "ImportReportResponse": {
+        "examples": [
+          {
+            "id": "0f8c2d1e-5b7a-4c39-9e61-2a4d8b3f7c10",
+            "status": "Done",
+            "uploadedAt": "2026-10-27T18:30:00+00:00",
+            "rowCount": 2,
+            "importedCount": 1,
+            "unrecognisedCount": 1,
+            "error": null,
+            "unrecognisedRows": [
+              {
+                "row": 2,
+                "name": "Gible",
+                "form": "Unknown costume",
+                "cp": 540,
+                "reason": "UnknownForm"
+              }
+            ]
+          }
+        ],
+        "required": [
+          "id",
+          "status",
+          "uploadedAt",
+          "rowCount",
+          "importedCount",
+          "unrecognisedCount",
+          "error",
+          "unrecognisedRows"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ImportStatus"
+          },
+          "uploadedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rowCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "importedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unrecognisedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unrecognisedRows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportRowResponse"
+            }
+          }
+        }
+      },
+      "ImportRowResponse": {
+        "examples": [
+          {
+            "row": 2,
+            "name": "Gible",
+            "form": "Unknown costume",
+            "cp": 540,
+            "reason": "UnknownForm"
+          }
+        ],
+        "required": [
+          "row",
+          "name",
+          "form",
+          "cp",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "form": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cp": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "ImportStatus": {
+        "enum": [
+          "Queued",
+          "Reading",
+          "Matching",
+          "Comparing",
+          "Saving",
+          "Done",
+          "Failed"
         ],
         "type": "string"
       },
@@ -6496,6 +6864,9 @@
     },
     {
       "name": "Sign-in"
+    },
+    {
+      "name": "Collection"
     },
     {
       "name": "Live data"

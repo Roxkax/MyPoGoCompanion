@@ -1,0 +1,173 @@
+using System.Security.Claims;
+using System.Text;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Net.Http.Headers;
+using Microsoft.VisualBasic.FileIO;
+using MyPoGoCompanion.Api.Auth;
+using MyPoGoCompanion.Data;
+using MyPoGoCompanion.Data.Users;
+
+namespace MyPoGoCompanion.Api.Collection;
+
+public sealed record ImportRowResponse(int Row, string Name, string? Form, int? Cp, string Reason);
+
+public sealed record ImportReportResponse(
+    Guid Id, ImportStatus Status, DateTimeOffset UploadedAt, int RowCount, int ImportedCount, int UnrecognisedCount,
+    string? Error, IReadOnlyList<ImportRowResponse> UnrecognisedRows);
+
+internal static class CollectionImportEndpoints
+{
+    internal const int MaxBytes = 5 * 1024 * 1024;
+    private static readonly UTF8Encoding Utf8 = new(false, true);
+
+    internal static IEndpointRouteBuilder MapCollectionImportEndpoints(this IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup("/collection/imports").RequireAuthorization().WithTags("Collection")
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .AddEndpointFilter(async (context, next) =>
+            {
+                context.HttpContext.Response.Headers.CacheControl = "no-store";
+                return await next(context);
+            });
+
+        group.MapPost("", StartAsync).WithName("StartCollectionImport")
+            .WithSummary("Queues a UTF-8 Poke Genie CSV, up to 5 MiB, for a first collection import.")
+            .Accepts<string>("text/csv")
+            .WithMetadata(new RequestSizeLimitAttribute(MaxBytes + 1))
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status413PayloadTooLarge)
+            .ProducesProblem(StatusCodes.Status415UnsupportedMediaType)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+        group.MapGet("/latest", GetLatestAsync).WithName("GetLatestCollectionImport")
+            .WithSummary("Reads the signed-in account's latest import progress or report.")
+            .ProducesProblem(StatusCodes.Status404NotFound);
+        group.MapGet("/{id:guid}", GetAsync).WithName("GetCollectionImport")
+            .WithSummary("Reads one import owned by the signed-in account.")
+            .ProducesProblem(StatusCodes.Status404NotFound);
+        return app;
+    }
+
+    private static async Task<Results<Accepted<ImportReportResponse>, ProblemHttpResult, UnauthorizedHttpResult>> StartAsync(
+        HttpRequest request, ClaimsPrincipal user, AppDbContext db, ImportQueue queue, TimeProvider clock,
+        CancellationToken cancellationToken)
+    {
+        if (AccessTokens.UserId(user) is not { } userId)
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        if (!MediaTypeHeaderValue.TryParse(request.ContentType, out var mediaType)
+            || !mediaType.MediaType.Equals("text/csv", StringComparison.OrdinalIgnoreCase))
+        {
+            return Problem(415, "invalidCsv");
+        }
+
+        if (request.ContentLength > MaxBytes)
+        {
+            return Problem(413, "tooLarge");
+        }
+
+        if (!queue.TryReserve())
+        {
+            return Problem(503, "busy");
+        }
+
+        var handedOff = false;
+        try
+        {
+            var bytes = new byte[request.ContentLength is > 0 ? (int)request.ContentLength : MaxBytes + 1];
+            var length = await request.Body.ReadAtLeastAsync(bytes, bytes.Length, false, cancellationToken);
+            if (length > MaxBytes)
+            {
+                return Problem(413, "tooLarge");
+            }
+
+            var csv = Utf8.GetString(bytes, 0, length);
+            if (csv.AsSpan().Contains('\0'))
+            {
+                return Problem(400, "invalidCsv");
+            }
+
+            using var header = new PokeGenieCsv(csv);
+
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            if (!await ImportQueue.LockAccountAsync(db, userId, cancellationToken))
+            {
+                return TypedResults.Unauthorized();
+            }
+
+            var now = clock.GetUtcNow();
+            var cutoff = now - ImportQueue.Lifetime;
+            if (await db.CollectionImports.AnyAsync(import => import.UserId == userId && (import.Status == ImportStatus.Done
+                || (import.FinishedAt == null && import.UploadedAt > cutoff)), cancellationToken))
+            {
+                return Problem(409, "existingImport");
+            }
+
+            var import = new CollectionImport { UserId = userId, UploadedAt = now, Status = ImportStatus.Queued };
+            db.CollectionImports.Add(import);
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            handedOff = queue.Enqueue(new(import.Id, now, csv));
+            if (!handedOff)
+            {
+                import.Status = ImportStatus.Failed;
+                import.Error = "processingFailed";
+                import.FinishedAt = now;
+                await db.SaveChangesAsync(CancellationToken.None);
+                return Problem(503, "busy");
+            }
+
+            return TypedResults.Accepted($"/collection/imports/{import.Id}", Response(import, now));
+        }
+        catch (Exception exception) when (exception is InvalidDataException or MalformedLineException or DecoderFallbackException)
+        {
+            return Problem(400, "invalidCsv");
+        }
+        finally
+        {
+            if (!handedOff)
+            {
+                queue.Release();
+            }
+        }
+    }
+
+    private static Task<Results<Ok<ImportReportResponse>, NotFound>> GetLatestAsync(
+        ClaimsPrincipal user, AppDbContext db, TimeProvider clock, CancellationToken cancellationToken) =>
+        GetReportAsync(Owned(db, user), clock, cancellationToken);
+
+    private static Task<Results<Ok<ImportReportResponse>, NotFound>> GetAsync(
+        Guid id, ClaimsPrincipal user, AppDbContext db, TimeProvider clock, CancellationToken cancellationToken) =>
+        GetReportAsync(Owned(db, user).Where(import => import.Id == id), clock, cancellationToken);
+
+    private static IQueryable<CollectionImport> Owned(AppDbContext db, ClaimsPrincipal user)
+    {
+        var userId = AccessTokens.UserId(user);
+        return db.CollectionImports.AsNoTracking().Where(import => import.UserId == userId);
+    }
+
+    private static async Task<Results<Ok<ImportReportResponse>, NotFound>> GetReportAsync(
+        IQueryable<CollectionImport> imports, TimeProvider clock, CancellationToken cancellationToken)
+    {
+        var import = await imports.OrderByDescending(import => import.UploadedAt).ThenByDescending(import => import.Id)
+            .Include(import => import.UnrecognisedRows).FirstOrDefaultAsync(cancellationToken);
+        return import is null ? TypedResults.NotFound() : TypedResults.Ok(Response(import, clock.GetUtcNow()));
+    }
+
+    private static ImportReportResponse Response(CollectionImport import, DateTimeOffset now)
+    {
+        var expired = import.FinishedAt == null && import.Status is not (ImportStatus.Done or ImportStatus.Failed)
+            && now - import.UploadedAt >= ImportQueue.Lifetime;
+        return new(import.Id, expired ? ImportStatus.Failed : import.Status, import.UploadedAt, import.RowCount,
+            import.ImportedCount, import.UnrecognisedCount, expired ? "processingFailed" : import.Error,
+            [.. import.UnrecognisedRows.OrderBy(row => row.RowNumber)
+                .Select(row => new ImportRowResponse(row.RowNumber, row.Name, row.Form, row.Cp, row.Reason))]);
+    }
+
+    private static ProblemHttpResult Problem(int status, string code) =>
+        TypedResults.Problem(statusCode: status, extensions: new Dictionary<string, object?> { ["code"] = code });
+}

@@ -32,7 +32,7 @@ public class CollectionImport
 
     public ImportStatus Status { get; set; }
 
-    /// <summary>Why it failed, in plain words.</summary>
+    /// <summary>The code explaining why processing failed.</summary>
     public string? Error { get; set; }
 
     public int RowCount { get; set; }

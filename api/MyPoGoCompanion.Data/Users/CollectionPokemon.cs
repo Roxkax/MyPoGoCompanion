@@ -30,6 +30,9 @@ public class CollectionPokemon
 
     public Form Form { get; set; } = null!;
 
+    /// <summary>The matched event costume sprite, preserved even if the source catalogue changes.</summary>
+    public string? CostumeSprite { get; set; }
+
     public Alignment Alignment { get; set; }
 
     public string? Nickname { get; set; }

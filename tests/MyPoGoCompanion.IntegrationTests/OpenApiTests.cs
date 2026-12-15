@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using MyPoGoCompanion.Api.Auth;
+using MyPoGoCompanion.Api.Collection;
 using MyPoGoCompanion.Api.Filters;
 using MyPoGoCompanion.Data.Operations;
 using MyPoGoCompanion.Data.Seed;
@@ -121,7 +122,12 @@ public sealed partial class OpenApiTests(PostgresFixture postgres)
         {
             using var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative))
             {
-                Content = body is null ? null : JsonContent.Create(body, options: _json),
+                Content = body switch
+                {
+                    null => null,
+                    HttpContent content => content,
+                    _ => JsonContent.Create(body, options: _json),
+                },
             };
             if (token is not null)
             {
@@ -151,6 +157,18 @@ public sealed partial class OpenApiTests(PostgresFixture postgres)
         await Call(client, HttpMethod.Put, "/me/language", new { language = "pt-PT" });
         await Call(client, HttpMethod.Put, "/me/language", new { language = "fr" }, misty.AccessToken);
         await Call(client, HttpMethod.Put, "/me/language", new { language = "pt-PT" }, misty.AccessToken);
+
+        // Collection import contract
+        const string imports = "/collection/imports";
+        using var csv = new StringContent("Name,Form,Pokemon Number,CP,Atk IV,Def IV,Sta IV,Level Min\nGible,,443,100,15,15,15,5",
+            System.Text.Encoding.UTF8, "text/csv");
+        using var accepted = await Call(client, HttpMethod.Post, imports, csv, misty.AccessToken);
+        var importPath = accepted.Headers.Location!.OriginalString;
+        await Call(client, HttpMethod.Get, importPath, token: misty.AccessToken);
+        Assert.Equal(HttpStatusCode.NotFound, (await Call(client, HttpMethod.Get, importPath, token: owner.AccessToken)).StatusCode);
+        var latest = await Call(client, HttpMethod.Get, $"{imports}/latest", token: misty.AccessToken);
+        var report = await latest.Content.ReadFromJsonAsync<ImportReportResponse>(_json, Ct);
+        Assert.Equal($"{imports}/{report!.Id}", importPath);
 
         // Saved filters
         const string savedFilters = "/saved-filters";
@@ -324,8 +342,10 @@ public sealed partial class OpenApiTests(PostgresFixture postgres)
     private static async Task<string> AssertMatchesDocumentAsync(JsonObject document, HttpMethod method, string path, HttpResponseMessage response)
     {
         var bare = path.Split('?')[0];
+        var exact = document["paths"]![bare]?[method.Method.ToLowerInvariant()] is not null;
         var (template, operation) = Operations(document)
-            .Where(o => string.Equals(o.Method, method.Method, StringComparison.OrdinalIgnoreCase) && TemplateMatches(o.Path, bare))
+            .Where(o => string.Equals(o.Method, method.Method, StringComparison.OrdinalIgnoreCase)
+                && (exact ? o.Path == bare : TemplateMatches(o.Path, bare)))
             .Select(o => (o.Path, o.Operation))
             .SingleOrDefault();
         Assert.True(operation is not null, $"{method} {bare} isn't in the OpenAPI document");
