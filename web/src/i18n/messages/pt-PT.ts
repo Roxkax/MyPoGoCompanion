@@ -8,6 +8,27 @@ import type { en } from './en'
 type Messages<T> = { [K in keyof T]: T[K] extends string ? string : Messages<T[K]> }
 
 export const ptPT: Messages<typeof en> = {
+  eggs: {
+    title: 'Ovos',
+    pool: 'Tipo de ovo',
+    kinds: {
+      TwoKm: '2 km',
+      FiveKm: '5 km',
+      SevenKm: '7 km',
+      TenKm: '10 km',
+      TwelveKm: '12 km',
+      Route: 'Rota',
+      AdventureSyncFiveKm: 'Sincroaventura · 5 km',
+      AdventureSyncTenKm: 'Sincroaventura · 10 km',
+    },
+    perfectCp: '100% PC {{cp}}',
+    unknownCp: 'PC a 100% indisponível',
+    hatchCount_zero: 'Sem Pokémon na lista para estes ovos de momento.',
+    hatchCount_one: '{{count}} Pokémon pode sair destes ovos de momento.',
+    hatchCount_other: '{{count}} Pokémon podem sair destes ovos de momento.',
+    hatchLevel: 'PC a 100% ao chocar (nível 20).',
+    researchLevel: 'PC a 100% em encontros de pesquisa (nível 15).',
+  },
   event: {
     notFound: 'Evento não encontrado.',
     copies: 'Os teus Pokémon',
@@ -165,10 +186,6 @@ export const ptPT: Messages<typeof en> = {
     event: {
       name: 'Detalhes do evento',
       text: 'O que o evento traz, os bónus e as tuas cópias dos Pokémon em destaque.',
-    },
-    eggs: {
-      name: 'Ovos e pesquisas',
-      text: 'O que nasce de cada ovo e o que as pesquisas dão, com os PC a 100%.',
     },
     pokedex: {
       name: 'Pokédex',

@@ -12,6 +12,7 @@ import { EventScreen } from '../screens/calendar/EventScreen'
 import { CallbackRoute } from '../screens/CallbackRoute'
 import { ComingSoon } from '../screens/ComingSoon'
 import { DesignScreen } from '../screens/DesignScreen'
+import { EggsScreen } from '../screens/eggs/EggsScreen'
 import { FilterBuilderScreen } from '../screens/filters/FilterBuilderScreen'
 import { SavedFiltersScreen } from '../screens/filters/SavedFiltersScreen'
 import { KeepersScreen } from '../screens/filters/KeepersScreen'
@@ -88,7 +89,7 @@ export function appRoutes(environment: AppEnvironment): RouteObject[] {
       title: 'event',
       data: live,
     }),
-    screen('eggs', detail(today, 'eggs', soon('eggs', 'A4', 'E06-F04 Eggs & research')), {
+    screen('eggs', detail(today, 'eggs', <EggsScreen />), {
       title: 'eggs',
       data: live,
     }),

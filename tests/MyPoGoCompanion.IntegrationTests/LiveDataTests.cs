@@ -207,6 +207,44 @@ public sealed class LiveDataTests(PostgresFixture postgres)
         Assert.True(await check.RaidBosses.AnyAsync(r => r.Key == "old-no-end", Ct));
     }
 
+    [Fact]
+    public async Task EggPoolsAndMultiRewardResearch_UseEncounterLevelsAndThePlayersLocalEventWindow()
+    {
+        var database = await SeedAsync();
+        await using (var db = PostgresFixture.CreateContext(database))
+        {
+            var startsTonight = Event("tonight", "Tonight", Wall(1), Wall(12));
+            var adventureEgg = Egg("adventure-egg", _now, startsTonight);
+            adventureEgg.Egg = EggKind.AdventureSyncTenKm;
+            db.EggPoolEntries.Add(adventureEgg);
+            var task = Research("Catch Pokémon tonight", _now, startsTonight);
+            task.TaskPt = "Apanha Pokémon esta noite";
+            task.Rewards.Add(new ResearchReward { FormId = "bulbasaur" });
+            db.ResearchTasks.Add(task);
+            await db.SaveChangesAsync(Ct);
+        }
+
+        await using var api = new ApiFactory(database, clock: new FixedClock(_now));
+        using var client = api.CreateClient();
+
+        var eggsInUtc = await GetAsync<LiveEgg[]>(client, "/eggs?timeZone=UTC");
+        Assert.DoesNotContain(eggsInUtc, egg => egg.Egg == EggKind.AdventureSyncTenKm);
+        var tasksInUtc = await GetAsync<LiveResearchTask[]>(client, "/research?timeZone=UTC");
+        Assert.DoesNotContain(tasksInUtc, task => task.TaskEn == "Catch Pokémon tonight");
+
+        var eggsInTokyo = await GetAsync<LiveEgg[]>(client, "/eggs?timeZone=Asia%2FTokyo");
+        Assert.Contains(eggsInTokyo, egg => egg is { Egg: EggKind.TenKm, Pokemon.FormId: "gible", PerfectCp: 635 });
+        var adventure = Assert.Single(eggsInTokyo, egg => egg.Egg == EggKind.AdventureSyncTenKm);
+        Assert.Equal(("gible", 635), (adventure.Pokemon.FormId, adventure.PerfectCp));
+
+        var tasksInTokyo = await GetAsync<LiveResearchTask[]>(client, "/research?timeZone=Asia%2FTokyo");
+        var research = Assert.Single(tasksInTokyo, task => task.TaskEn == "Catch Pokémon tonight");
+        Assert.Equal("Apanha Pokémon esta noite", research.TaskPt);
+        Assert.Collection(research.Rewards,
+            reward => Assert.Equal(("bulbasaur", 477), (reward.Pokemon.FormId, reward.PerfectCp)),
+            reward => Assert.Equal(("gible", 477), (reward.Pokemon.FormId, reward.PerfectCp)));
+    }
+
     [Theory]
     [InlineData("/raids?timeZone=Mars%2FColony")]
     [InlineData("/max-battles?timeZone=Mars%2FColony")]
