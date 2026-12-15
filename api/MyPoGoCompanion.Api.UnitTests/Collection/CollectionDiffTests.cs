@@ -82,8 +82,14 @@ public sealed class CollectionDiffTests
     public void ReadsLegacyHistoryAndOrdersGroups()
     {
         var state = CollectionChangeEndpoints.Read("""{"cp":500,"level":20,"ivs":[12,13,14],"charged":["DIG"]}""", "gible")!;
-        var form = new Form { Id = "gible", NameEn = "Gible", NamePt = "Gible", Type1Id = "dragon",
-            Species = new Species { NameEn = "Gible", FamilyId = "gible" } };
+        var form = new Form
+        {
+            Id = "gible",
+            NameEn = "Gible",
+            NamePt = "Gible",
+            Type1Id = "dragon",
+            Species = new Species { NameEn = "Gible", FamilyId = "gible" }
+        };
         Assert.Equal([12, 13, 14], Assert.IsType<int[]>(state.Ivs));
         Assert.Equal("Gible", CollectionChangeEndpoints.Name(state, new Dictionary<string, Form> { ["gible"] = form })!.NameEn);
         Assert.Equal(state, CollectionChangeEndpoints.Name(state, new Dictionary<string, Form>()));

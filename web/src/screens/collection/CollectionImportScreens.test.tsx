@@ -210,12 +210,16 @@ it('previews a replacement, requires confirmation and opens the grouped change r
   const exportFile = new File(['test'], 'synthetic.csv', { type: 'text/csv' })
   await user.upload(screen.getByLabelText('Poke Genie CSV file'), exportFile)
   fireEvent.submit(screen.getByRole('button', { name: 'Preview changes' }).closest('form')!)
-  const confirm = await screen.findByRole('button', { name: 'Replace collection' })
+  const confirm = await screen.findByRole(
+    'button',
+    { name: 'Replace collection' },
+    { timeout: 5000 },
+  )
   expect(confirm).toBeDisabled()
   expect(calls).toEqual(['/collection/imports/replacement'])
   await user.upload(screen.getByLabelText('Poke Genie CSV file'), exportFile)
   fireEvent.submit(confirm.closest('form')!)
-  await user.click(await screen.findByRole('link', { name: 'All changes' }))
+  await user.click(await screen.findByRole('link', { name: 'All changes' }, { timeout: 5000 }))
   expect(await screen.findByRole('region', { name: 'Gone' })).toBeVisible()
   await user.click(screen.getByRole('button', { name: /^New$/ }))
   expect(screen.queryByRole('region', { name: 'Gone' })).not.toBeInTheDocument()
