@@ -35,6 +35,10 @@ function mockFeeds(eggs: () => Response, research: unknown[] = tasks) {
     const { pathname } = new URL(request.url)
     if (pathname === '/eggs') return eggs()
     if (pathname === '/research') return Response.json(research)
+    if (pathname === '/freshness') {
+      const fresh = { lastUpdatedAt: null, daysSinceUpdate: null, outOfDate: false, limitDays: 9 }
+      return Response.json({ gameData: fresh, liveData: fresh })
+    }
     return new Response(null, { status: 404 })
   })
 }

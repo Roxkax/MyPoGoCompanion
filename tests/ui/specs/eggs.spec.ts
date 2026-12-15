@@ -23,9 +23,14 @@ test("opens Eggs & research from Today and renders the real live feeds", async (
   const [eggs, research] = await Promise.all([eggsResponse, researchResponse]);
   expect(eggs.ok()).toBe(true);
   expect(research.ok()).toBe(true);
+  // Read the same API URLs independently so Chromium can discard the page's response bodies.
+  const [eggData, researchData] = await Promise.all([
+    page.request.get(eggs.url()),
+    page.request.get(research.url()),
+  ]);
   const [[firstEgg], [firstTask]] = (await Promise.all([
-    eggs.json(),
-    research.json(),
+    eggData.json(),
+    researchData.json(),
   ])) as [Egg[], ResearchTask[]];
 
   await page

@@ -100,7 +100,7 @@ function ResearchTasks({ tasks }: { tasks: Schemas['LiveResearchTask'][] }) {
               <Link key={pokemon.formId} className="egg-research-reward" to={pokemonPath(pokemon)}>
                 <SpriteBox src={pictureSources(pokemon)} alt="" size={40} />
                 <span className="egg-reward-name">
-                  <strong>{(portuguese && pokemon.namePt) || pokemon.nameEn}</strong>
+                  <strong>{(portuguese && pokemon.namePt) || pokemon.nameEn}</strong>{' '}
                   <PerfectCp cp={perfectCp} />
                 </span>
                 <Icon name="chevron" size={16} />
