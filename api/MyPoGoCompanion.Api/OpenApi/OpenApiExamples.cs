@@ -4,6 +4,7 @@ using MyPoGoCompanion.Ai;
 using MyPoGoCompanion.Api.Account;
 using MyPoGoCompanion.Api.Admin;
 using MyPoGoCompanion.Api.Auth;
+using MyPoGoCompanion.Api.Collection;
 using MyPoGoCompanion.Api.Diagnostics;
 using MyPoGoCompanion.Api.Filters;
 using MyPoGoCompanion.Api.Freshness;
@@ -119,6 +120,9 @@ internal static class OpenApiExamples
             "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwZjhjMmQxZSJ9.c2lnbmF0dXJl", _now.AddMinutes(15),
             "Hq3vN8xW2bL5mK9tR4yC7fJ1dS6gZ0aE8uP3iO5nT2w", _ash),
         [typeof(MeResponse)] = _ash,
+        [typeof(ImportRowResponse)] = new ImportRowResponse(2, "Gible", "Unknown costume", 540, "UnknownForm"),
+        [typeof(ImportReportResponse)] = new ImportReportResponse(_ashId, ImportStatus.Done, _now, 2, 1, 1, null,
+            [new ImportRowResponse(2, "Gible", "Unknown costume", 540, "UnknownForm")]),
         [typeof(LanguageRequest)] = new LanguageRequest(Languages.Portuguese),
         [typeof(AdminUserResponse)] = new AdminUserResponse(
             _ashId, "Ash_PT", "ash.pt@example.com", "https://lh3.googleusercontent.com/a/ash-pt", EffectiveRole.Admin, _now.AddHours(-2)),

@@ -30,9 +30,15 @@ public class CollectionImport
 
     public string? FileName { get; set; }
 
+    /// <summary>The partial report this attempt tried to recover, if any.</summary>
+    public Guid? RetryOfId { get; set; }
+
+    /// <summary>SHA-256 of the original UTF-8 upload, when available for recovery.</summary>
+    public string? SourceFingerprint { get; set; }
+
     public ImportStatus Status { get; set; }
 
-    /// <summary>Why it failed, in plain words.</summary>
+    /// <summary>The code explaining why processing failed.</summary>
     public string? Error { get; set; }
 
     public int RowCount { get; set; }

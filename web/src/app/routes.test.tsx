@@ -16,9 +16,6 @@ const screens: [string, string, string][] = [
   ['/battle/tiers/raids/ground', 'Tier lists', 'C3'],
   ['/battle/tiers/raids', 'Tier lists', 'C3'],
   ['/battle/teams?boss=kyogre', 'Best team', 'C4'],
-  ['/collection', 'My collection', 'E1'],
-  ['/collection/upload', 'Upload', 'E2'],
-  ['/collection/imports/42', 'Import report', 'E2'],
   ['/collection/imports/42/changes', 'All changes', 'E2'],
   ['/admin', 'Data status', 'G1'],
   ['/admin/entries', 'Fix fetched entries', 'G2'],
@@ -219,7 +216,7 @@ describe('routes', () => {
   it('signing out on a personal screen swaps it for the prompt', async () => {
     const { session } = testSession()
     renderApp('/collection', { session, user: ash })
-    expect(screen.getByRole('region', { name: 'My collection' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Collection' })).toBeInTheDocument()
 
     await act(() => session.signOut())
 

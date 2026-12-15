@@ -112,6 +112,12 @@ Board: https://github.com/users/Roxkax/projects/2 (kept in sync by the `Project 
 | E06-F03 Event details | Ready for review | #984 | Issues #305–#311. A3 shows localized event details, move stats, catch CP references and Field Research. The authenticated endpoint reads saved copies from the event’s Pokémon families and uses keeper ranges, evolution paths and matching duplicates for advice. Component tests and 20 phone/desktop browser checks passed. Shared QA selected for owner review. The QA calendar test now fixes its clock, and all four affected browser configurations passed on QA. |
 | E06-F04 Eggs & research | Ready for review | #993 | Issues #312–#318. Today opens A4 with current egg pools by distance and source (including Route and Adventure Sync), level-20 hatch CPs, and Field Research encounters with level-15 CPs and links to their Pokédex forms. Uses the existing localized live feeds. Shared QA is off for this review. |
 
+#### Sprint 8 milestone crossover
+
+| Feature | Status | PRs | Notes |
+|---|---|---|---|
+| E07-F01 Poke Genie import | Draft | #994 | Issues #320–#329. Sprint 8 adds the first-import parser, Pokédex matching, background processing and the E2 progress and row report. Versioned synthetic fixtures cover two CSV variants. Local Chromium passed the first-import journey on a light phone in English and a dark desktop in Portuguese against the API and PostgreSQL. Approved anonymised exports (#325), Sprint 9 test and owner review tasks (#326–#329), and compatibility verification against real exports remain open. Partial imports can recover skipped rows from the original CSV, preserving saved copies and prior reports. Legacy reports are checked against the saved copies and recorded skipped-row details. Shared QA selected for owner review. |
+
 ### Other work done
 
 | Date | Work | PRs |

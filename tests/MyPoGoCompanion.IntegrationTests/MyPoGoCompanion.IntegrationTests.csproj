@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <None Include="../fixtures/poke-genie/v1/partial-retry.csv" Link="Fixtures/partial-retry.csv" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

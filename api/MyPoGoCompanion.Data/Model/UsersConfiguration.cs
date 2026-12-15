@@ -71,6 +71,8 @@ internal sealed class CollectionImportConfiguration : IEntityTypeConfiguration<C
             "row_count >= 0 and imported_count >= 0 and unrecognised_count >= 0"
             + " and new_count >= 0 and gone_count >= 0 and changed_count >= 0"));
         builder.HasIndex(import => new { import.UserId, import.UploadedAt });
+        builder.Property(import => import.SourceFingerprint).HasMaxLength(64);
+        builder.HasOne<CollectionImport>().WithMany().HasForeignKey(import => import.RetryOfId).OnDelete(DeleteBehavior.NoAction);
         builder.HasOne(import => import.User).WithMany().OnDelete(DeleteBehavior.Cascade);
     }
 }
@@ -97,6 +99,7 @@ internal sealed class CollectionPokemonConfiguration : IEntityTypeConfiguration<
             table.HasCheckConstraint("ck_collection_pokemon_gender", "gender in ('male', 'female')");
         });
         builder.Property(pokemon => pokemon.Level).HasPrecision(3, 1);
+        builder.Property(pokemon => pokemon.CostumeSprite).HasMaxLength(120);
         builder.Property(pokemon => pokemon.ChargedMove1Id).HasColumnName("charged_move1_id");
         builder.Property(pokemon => pokemon.ChargedMove2Id).HasColumnName("charged_move2_id");
         builder.HasIndex(pokemon => new { pokemon.UserId, pokemon.FormId });

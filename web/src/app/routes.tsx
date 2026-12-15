@@ -11,6 +11,11 @@ import { CalendarScreen } from '../screens/calendar/CalendarScreen'
 import { EventScreen } from '../screens/calendar/EventScreen'
 import { CallbackRoute } from '../screens/CallbackRoute'
 import { ComingSoon } from '../screens/ComingSoon'
+import {
+  CollectionHome,
+  CollectionImportReport,
+  CollectionUpload,
+} from '../screens/collection/CollectionImportScreens'
 import { DesignScreen } from '../screens/DesignScreen'
 import { EggsScreen } from '../screens/eggs/EggsScreen'
 import { FilterBuilderScreen } from '../screens/filters/FilterBuilderScreen'
@@ -154,7 +159,7 @@ export function appRoutes(environment: AppEnvironment): RouteObject[] {
       tab(
         { title: 'collection' },
         <SignedInOnly feature="collection">
-          {soon('collection', 'E1', 'E07-F03 Collection list')}
+          <CollectionHome />
         </SignedInOnly>,
       ),
       { title: 'collection', data: game, personal: true },
@@ -165,7 +170,7 @@ export function appRoutes(environment: AppEnvironment): RouteObject[] {
         collection,
         'upload',
         <SignedInOnly feature="collection">
-          {soon('upload', 'E2', 'E07-F01 Poke Genie import')}
+          <CollectionUpload />
         </SignedInOnly>,
       ),
       { title: 'upload' },
@@ -176,7 +181,7 @@ export function appRoutes(environment: AppEnvironment): RouteObject[] {
         collection,
         'importReport',
         <SignedInOnly feature="collection">
-          {soon('importReport', 'E2', 'E07-F02 Re-upload and what changed')}
+          <CollectionImportReport />
         </SignedInOnly>,
       ),
       { title: 'importReport' },

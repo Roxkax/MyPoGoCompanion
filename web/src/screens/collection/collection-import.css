@@ -1,0 +1,68 @@
+.collection-import {
+  display: grid;
+  gap: 1rem;
+  max-width: 42rem;
+}
+
+.collection-import :is(h2, h3, p, ol, ul) {
+  margin: 0;
+}
+
+.collection-import form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.collection-import label {
+  font-weight: 800;
+}
+
+.collection-import input {
+  color: inherit;
+  font: inherit;
+  width: 100%;
+}
+
+.collection-import .button {
+  justify-self: start;
+  margin: 0;
+}
+
+.collection-import progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.collection-steps {
+  display: grid;
+  gap: 0.5rem;
+  padding-inline-start: 1.5rem;
+  color: var(--text-2);
+}
+
+.collection-steps [aria-current='step'] {
+  color: var(--text);
+  font-weight: 800;
+}
+
+.collection-steps [data-complete='true']::marker {
+  content: '✓  ';
+}
+
+.collection-unrecognised {
+  list-style: none;
+  padding: 0;
+}
+
+.collection-unrecognised li {
+  display: grid;
+  gap: 0.25rem;
+  border-top: 1px solid var(--line);
+  padding-block: 0.6rem;
+  overflow-wrap: anywhere;
+}
+
+.collection-import .collection-secondary {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
