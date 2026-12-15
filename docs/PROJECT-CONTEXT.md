@@ -116,7 +116,7 @@ Board: https://github.com/users/Roxkax/projects/2 (kept in sync by the `Project 
 
 | Feature | Status | PRs | Notes |
 |---|---|---|---|
-| E07-F01 Poke Genie import | Draft | Pending | Issues #320–#329. Sprint 8 adds the first-import parser, Pokédex matching, background processing and the E2 progress and row report. Versioned synthetic fixtures cover two CSV variants. Approved anonymised exports (#325), Sprint 9 test and owner review tasks (#326–#329), and compatibility verification against real exports remain open. Shared QA is off. |
+| E07-F01 Poke Genie import | Draft | #994 | Issues #320–#329. Sprint 8 adds the first-import parser, Pokédex matching, background processing and the E2 progress and row report. Versioned synthetic fixtures cover two CSV variants. Approved anonymised exports (#325), Sprint 9 test and owner review tasks (#326–#329), and compatibility verification against real exports remain open. Shared QA is off. |
 
 ### Other work done
 
