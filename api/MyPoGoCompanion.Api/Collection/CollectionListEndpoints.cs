@@ -61,20 +61,24 @@ internal static class CollectionListEndpoints
             return TypedResults.Ok(new CollectionListResponse(total, matches, number, PageSize, []));
         }
 
-        var full = WithDetails(query);
         CollectionRatings? ratings;
-        IEnumerable<CollectionPokemon> copies;
+        IReadOnlyList<CollectionPokemon> copies;
         var skip = (number - 1) * PageSize;
         if (sort == "rank")
         {
             ratings = await LoadRatingsAsync(db, cancellationToken);
-            var all = await full.OrderBy(copy => copy.FormId).ThenBy(copy => copy.Id).ToListAsync(cancellationToken);
-            copies = all.OrderBy(copy => BestRank(ratings, copy)).ThenByDescending(copy => copy.Cp).ThenBy(copy => copy.Id)
-                .Skip(skip).Take(PageSize);
+            var all = await query.Include(copy => copy.Form).OrderBy(copy => copy.FormId)
+                .ThenBy(copy => copy.Id).ToListAsync(cancellationToken);
+            copies = all.OrderBy(copy =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return BestRank(ratings, copy);
+            }).ThenByDescending(copy => copy.Cp).ThenBy(copy => copy.Id).Skip(skip).Take(PageSize).ToArray();
+            await LoadPageMovesAsync(db, copies, cancellationToken);
         }
         else
         {
-            copies = await Sort(full, sort).Skip(skip).Take(PageSize).ToListAsync(cancellationToken);
+            copies = await Sort(WithDetails(query), sort).Skip(skip).Take(PageSize).ToListAsync(cancellationToken);
             ratings = await LoadRatingsAsync(db, cancellationToken);
         }
 
@@ -103,6 +107,28 @@ internal static class CollectionListEndpoints
     private static IQueryable<CollectionPokemon> WithDetails(IQueryable<CollectionPokemon> query) =>
         query.Include(copy => copy.Form).Include(copy => copy.FastMove)
             .Include(copy => copy.ChargedMove1).Include(copy => copy.ChargedMove2);
+
+    private static async Task LoadPageMovesAsync(
+        AppDbContext db, IReadOnlyList<CollectionPokemon> copies, CancellationToken cancellationToken)
+    {
+        // Ranking only needs the copies' forms and IVs. Read move details for the returned copies
+        // from the public catalogue without re-reading any owned rows after the sort.
+        var ids = copies.SelectMany(copy => new[] { copy.FastMoveId, copy.ChargedMove1Id, copy.ChargedMove2Id })
+            .OfType<string>().Distinct(StringComparer.Ordinal).ToArray();
+        if (ids.Length == 0)
+        {
+            return;
+        }
+
+        var moves = await db.Moves.AsNoTracking().Where(move => ids.Contains(move.Id))
+            .ToDictionaryAsync(move => move.Id, cancellationToken);
+        foreach (var copy in copies)
+        {
+            copy.FastMove = copy.FastMoveId is { } fast ? moves.GetValueOrDefault(fast) : null;
+            copy.ChargedMove1 = copy.ChargedMove1Id is { } charged ? moves.GetValueOrDefault(charged) : null;
+            copy.ChargedMove2 = copy.ChargedMove2Id is { } second ? moves.GetValueOrDefault(second) : null;
+        }
+    }
 
     internal static IQueryable<CollectionPokemon> Filter(IQueryable<CollectionPokemon> query, string? q, bool shiny, bool lucky, bool shadow)
     {

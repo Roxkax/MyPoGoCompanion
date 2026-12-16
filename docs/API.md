@@ -76,6 +76,24 @@ PvP shows final-evolution spreads whose stat product reaches 98% of the best for
 
 To test locally, sign into a disposable development account and import [the synthetic Collection fixture](../tests/fixtures/poke-genie/v1/collection-list.csv). Return to **Collection**, check that both Gible copies appear, search for **Sandstorm**, sort by **Best league rank**, and combine **Shiny** and **Lucky**. Clear those filters and try **Shadow**. Open Garchomp to view the saved copy's IVs, league target and moves. **Import report** and **Upload new export** remain available.
 
+## Collection privacy and scale verification
+
+Collection lists, saved copies, import reports, and change history require the owner's account. A signed-in account gets a 404 for another account's copy or report ID. Event copy advice selects copies belonging to the signed-in user. Private responses use `Cache-Control: no-store`.
+
+The database cascades user deletion to collection copies, import reports, unrecognised rows and change history. The integration test uses the existing database cascade on a synthetic account, revokes access through the deleted refresh token, and checks that a second account retains its collection. The self-service deletion screen and API are planned in E24-F05.
+
+To rerun the local PostgreSQL checks, run the integration project against its disposable Docker database. The test generates 5,000 synthetic rows from the seeded catalogue and records the time to complete the upload, fetch a regular page, and fetch rank-sorted pages. It asserts full import, correct pagination and stable rank order. The recorded durations are observations for this local setup.
+
+In the Codex Cloud development run on PostgreSQL 17, all 5,000 rows from 91 seeded default forms (442,286 bytes, including move columns) imported in 10.6 s. The first and last regular pages took 89 ms and 67 ms, and three rank-sorted requests took 451–869 ms. From the desktop Chromium Collection screen, upload to visible report took 10.8 s, opening the list took 2.3 s, and changing to rank sort took 2.0 s. A second session at a phone viewport could see its own collection. The first account's copy and report were withheld from that session, and its data remained available after deletion of the first account.
+
+Rank sorting loads the moves for the returned page after ranking the matching copies. It still evaluates all matching copies. The run used one uploader and a 91-form catalogue, with no shared-environment or concurrent-user load measurement.
+
+```sh
+dotnet test --project tests/MyPoGoCompanion.IntegrationTests -c Release --filter-class '*CollectionPrivacyAndScaleTests' --output Detailed
+```
+
+For optional local owner testing, open Collection in two separate disposable account sessions. Import [the synthetic Collection fixture](../tests/fixtures/poke-genie/v1/collection-list.csv) into the first account. Check the list and open an individual copy and its import report. Open those same links in the second session and verify that the first account's data is absent. Run the integration command above to verify deletion and 5,000-row scale.
+
 ## Changing the API
 
 1. Change the endpoint. Describe it as you go: `.WithName("OperationId")` (the operation's name in the document, the docs page and the future mobile clients), `.WithSummary(...)`, `.ProducesProblem(status)` for every error it can answer, XML comments (`<summary>`, `<param>`) on request and response records (they become field descriptions).
