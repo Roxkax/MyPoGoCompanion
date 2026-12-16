@@ -1,0 +1,256 @@
+.raid-boss-page {
+  display: grid;
+  gap: 1rem;
+}
+
+.raid-boss-hero {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.75rem, 3vw, 1.75rem);
+  padding: clamp(0.75rem, 3vw, 1.5rem);
+  border: 1px solid color-mix(in srgb, var(--tint, var(--accent)) 28%, var(--line));
+  border-radius: 1.25rem;
+  background: color-mix(in srgb, var(--tint, var(--accent)) 13%, var(--surface));
+}
+
+.raid-boss-hero h1 {
+  margin: 0.15rem 0 0.35rem;
+  line-height: 1.12;
+  font-size: clamp(1.6rem, 5vw, 2.4rem);
+  overflow-wrap: anywhere;
+}
+
+.raid-boss-meta,
+.raid-counter-name {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.55rem;
+  margin: 0;
+}
+
+.raid-boss-meta time,
+.raid-counter small {
+  color: var(--muted);
+}
+
+.raid-boss-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line);
+}
+
+.raid-boss-tabs a {
+  padding: 0.65rem 0.15rem;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  border-bottom: 3px solid transparent;
+}
+
+.raid-boss-tabs a[aria-current='page'] {
+  border-bottom-color: var(--tint, var(--accent));
+  color: color-mix(in srgb, var(--tint, var(--accent)) 42%, var(--text));
+}
+
+.raid-boss-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+.raid-boss-columns > div,
+.raid-boss-mobile,
+.raid-panel {
+  display: grid;
+  align-content: start;
+  gap: 0.8rem;
+  min-width: 0;
+}
+
+.raid-panel h2,
+.raid-panel h3,
+.raid-panel p {
+  margin: 0;
+}
+
+.raid-panel h2 {
+  font-size: 1.25rem;
+}
+
+.raid-panel h3 {
+  font-size: 1rem;
+}
+
+.raid-boss-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  min-width: 0;
+  gap: 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  background: var(--surface);
+  padding: 0.6rem 0.75rem 0.75rem;
+}
+
+.raid-boss-picker legend {
+  font-weight: 800;
+}
+
+.raid-boss-picker label,
+.raid-catch-inputs label:first-child {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.raid-boss-picker select,
+.raid-catch-inputs input[type='text'] {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  padding: 0.45rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+}
+
+.raid-boss-picker select {
+  font-size: 0.9rem;
+}
+
+.raid-counter-list,
+.raid-boss-moves,
+.raid-spreads {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.raid-counter,
+.raid-boss-moves li,
+.raid-spreads li {
+  border-top: 1px solid var(--line);
+  padding: 0.6rem 0;
+}
+
+.raid-counter {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: clamp(0.25rem, 1vw, 0.6rem);
+}
+
+.raid-counter-rank {
+  min-width: 1ch;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.raid-counter-details,
+.raid-counter-score {
+  display: grid;
+  gap: 0.1rem;
+  overflow-wrap: anywhere;
+}
+
+.raid-counter-score {
+  text-align: right;
+}
+
+.raid-counter-meter {
+  display: block;
+  height: 0.25rem;
+  border-radius: 1rem;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.raid-counter-meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tint, var(--accent));
+}
+
+.raid-counter-score strong,
+.raid-catch-cp dd {
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+  font-size: 1.12rem;
+}
+
+.raid-counter-badge {
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.raid-score-guide summary {
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.raid-score-guide p + p {
+  margin-top: 0.5rem;
+}
+
+.raid-boss-moves li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.raid-move-warning {
+  flex-basis: 100%;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.raid-catch-cp {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.raid-catch-cp div {
+  padding: 0.5rem;
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--tint, var(--accent)) 10%, var(--surface));
+}
+
+.raid-catch-cp dt {
+  font-size: 0.8rem;
+}
+
+.raid-catch-cp dd {
+  margin: 0.25rem 0 0;
+}
+
+.raid-catch-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.6rem 1rem;
+}
+
+.raid-catch-inputs input[type='text'] {
+  width: 8ch;
+}
+
+.raid-catch-inputs label:last-child {
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
+  gap: 0.3rem;
+}
+
+.raid-spreads li {
+  display: flex;
+  justify-content: space-between;
+}

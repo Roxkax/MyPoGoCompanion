@@ -338,7 +338,7 @@ internal static class LiveDataEndpoints
     private static IQueryable<DateTimeOffset> SuccessfulRuns(AppDbContext db) =>
         db.JobRuns.Where(r => r.Job == JobKind.AiResearcher && r.Status == JobStatus.Succeeded).Select(r => r.StartedAt);
 
-    private static bool TryGetClock(string? timeZone, [NotNullWhen(true)] out LiveScheduleClock? clock)
+    internal static bool TryGetClock(string? timeZone, [NotNullWhen(true)] out LiveScheduleClock? clock)
     {
         if (TimeZoneInfo.TryFindSystemTimeZoneById(timeZone ?? "UTC", out var zone))
         {
@@ -364,10 +364,10 @@ internal static class LiveDataEndpoints
     private static bool EventIsCurrent(GameEvent? entry, LiveScheduleClock clock, DateTimeOffset now) =>
         entry is null || clock.Resolve(entry) is { } schedule && LiveScheduleClock.IsCurrent(schedule, now);
 
-    private static LiveEventReference? EventReference(GameEvent? entry) =>
+    internal static LiveEventReference? EventReference(GameEvent? entry) =>
         entry is { RemovedAt: null } ? new LiveEventReference(entry.Id, entry.NameEn, entry.NamePt) : null;
 
-    private static LivePokemon Pokemon(Form form) => new(form.Dex, form.Id,
+    internal static LivePokemon Pokemon(Form form) => new(form.Dex, form.Id,
         PokedexNames.DisplayNameEn(form.NameEn, form.Species.NameEn, form.Kind, form.IsDefault),
         form.NamePt, form.Type2Id is null ? [form.Type1Id] : [form.Type1Id, form.Type2Id], form.Sprite, form.SpriteShiny, form.SpriteGigantamax);
 

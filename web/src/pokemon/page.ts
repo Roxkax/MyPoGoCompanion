@@ -125,7 +125,7 @@ function levelAt(index: number): number {
 
 /** CP from the stats with IVs added, as the game rounds it. */
 export function cpOf(attack: number, defense: number, stamina: number, cpm: number): number {
-  return Math.max(minimumCp, Math.floor((attack * Math.sqrt(defense * stamina) * cpm * cpm) / 10))
+  return Math.max(minimumCp, Math.floor((attack * Math.sqrt(defense * stamina) * (cpm * cpm)) / 10))
 }
 
 /** All 4,096 spreads in a league (index = attack × 256 + defense × 16 + HP), like the engine's LeagueStats. */

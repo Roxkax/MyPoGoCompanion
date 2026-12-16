@@ -13,6 +13,7 @@ using MyPoGoCompanion.Api.LiveData;
 using MyPoGoCompanion.Api.Moves;
 using MyPoGoCompanion.Api.OpenApi;
 using MyPoGoCompanion.Api.Pokedex;
+using MyPoGoCompanion.Api.Raids;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -63,6 +64,7 @@ app.MapRunNowEndpoints();
 app.MapAiBudgetEndpoints();
 app.MapFreshnessEndpoints();
 app.MapLiveDataEndpoints();
+app.MapRaidBossPageEndpoints();
 app.MapPokedexEndpoints();
 app.MapPokemonPageEndpoints();
 app.MapMovesEndpoints();

@@ -2354,6 +2354,208 @@
         }
       }
     },
+    "/raids/bosses/{boss}": {
+      "get": {
+        "tags": [
+          "Raids"
+        ],
+        "summary": "Fought form, raid moves, best counters and catch form for one rotation.",
+        "operationId": "GetRaidBossPage",
+        "parameters": [
+          {
+            "name": "boss",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rotation",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "timeZone",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fast",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "charged",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RaidBossPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+                  "title": "Bad Request",
+                  "status": 400,
+                  "detail": "What was wrong with the request, written for people."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+                  "title": "Not Found",
+                  "status": 404
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/raids/bosses/{boss}/owned": {
+      "get": {
+        "tags": [
+          "Raids"
+        ],
+        "summary": "Rank the signed-in player's saved Pokémon against this raid boss.",
+        "operationId": "GetOwnedRaidCounters",
+        "parameters": [
+          {
+            "name": "boss",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rotation",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "timeZone",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fast",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "charged",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RaidOwnedCounters"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+                  "title": "Bad Request",
+                  "status": 400,
+                  "detail": "What was wrong with the request, written for people."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.2",
+                  "title": "Unauthorized",
+                  "status": 401
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+                  "title": "Not Found",
+                  "status": 404
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/saved-filters": {
       "get": {
         "tags": [
@@ -7695,6 +7897,588 @@
           }
         }
       },
+      "RaidBossPage": {
+        "examples": [
+          {
+            "id": "d0158b99-68e9-49aa-96d0-af09b2cba788",
+            "pokemon": {
+              "dex": 443,
+              "formId": "gible",
+              "nameEn": "Gible",
+              "namePt": "Gible",
+              "types": [
+                "dragon",
+                "ground"
+              ],
+              "sprite": "pm443",
+              "spriteShiny": "pm443.s",
+              "spriteGigantamax": null
+            },
+            "tier": "OneStar",
+            "isShadow": false,
+            "shinyAvailable": true,
+            "schedule": {
+              "startsAt": "2026-10-27T10:30:00+00:00",
+              "endsAt": "2026-11-03T10:30:00+00:00"
+            },
+            "event": null,
+            "moves": [
+              {
+                "id": "MUD_SHOT",
+                "nameEn": "Mud Shot",
+                "namePt": null,
+                "type": "ground",
+                "kind": "Fast"
+              },
+              {
+                "id": "DIG",
+                "nameEn": "Dig",
+                "namePt": null,
+                "type": "ground",
+                "kind": "Charged"
+              }
+            ],
+            "counters": [
+              {
+                "pokemon": {
+                  "dex": 445,
+                  "formId": "garchomp",
+                  "nameEn": "Garchomp",
+                  "namePt": "Garchomp",
+                  "types": [
+                    "dragon",
+                    "ground"
+                  ],
+                  "sprite": "pm445",
+                  "spriteShiny": "pm445.s",
+                  "spriteGigantamax": null
+                },
+                "isShadow": false,
+                "isMega": false,
+                "fast": {
+                  "id": "MUD_SHOT",
+                  "nameEn": "Mud Shot",
+                  "namePt": null,
+                  "type": "ground",
+                  "kind": "Fast"
+                },
+                "charged": {
+                  "id": "EARTH_POWER",
+                  "nameEn": "Earth Power",
+                  "namePt": "Poder da Terra",
+                  "type": "ground",
+                  "kind": "Charged"
+                },
+                "fastAvailability": "Normal",
+                "chargedAvailability": "EliteTm",
+                "dps": 17.2,
+                "seconds": 38,
+                "score": 42.7,
+                "shareOfBest": 1
+              }
+            ],
+            "catch": {
+              "pokemon": {
+                "dex": 443,
+                "formId": "gible",
+                "nameEn": "Gible",
+                "namePt": "Gible",
+                "types": [
+                  "dragon",
+                  "ground"
+                ],
+                "sprite": "pm443",
+                "spriteShiny": "pm443.s",
+                "spriteGigantamax": null
+              },
+              "stats": {
+                "attack": 124,
+                "defense": 84,
+                "stamina": 151
+              },
+              "normal": {
+                "level": 20,
+                "multiplier": 0.5974,
+                "minimumCp": 588,
+                "perfectCp": 635
+              },
+              "boosted": {
+                "level": 25,
+                "multiplier": 0.667934,
+                "minimumCp": 735,
+                "perfectCp": 794
+              }
+            }
+          }
+        ],
+        "required": [
+          "id",
+          "pokemon",
+          "tier",
+          "isShadow",
+          "shinyAvailable",
+          "schedule",
+          "event",
+          "moves",
+          "counters",
+          "catch"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pokemon": {
+            "$ref": "#/components/schemas/LivePokemon"
+          },
+          "tier": {
+            "$ref": "#/components/schemas/RaidTier"
+          },
+          "isShadow": {
+            "type": "boolean"
+          },
+          "shinyAvailable": {
+            "type": "boolean"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/LiveSchedule"
+          },
+          "event": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LiveEventReference"
+              }
+            ]
+          },
+          "moves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RaidPageMove"
+            }
+          },
+          "counters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RaidPageCounter"
+            }
+          },
+          "catch": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RaidCatch"
+              }
+            ]
+          }
+        }
+      },
+      "RaidCatch": {
+        "examples": [
+          {
+            "pokemon": {
+              "dex": 443,
+              "formId": "gible",
+              "nameEn": "Gible",
+              "namePt": "Gible",
+              "types": [
+                "dragon",
+                "ground"
+              ],
+              "sprite": "pm443",
+              "spriteShiny": "pm443.s",
+              "spriteGigantamax": null
+            },
+            "stats": {
+              "attack": 124,
+              "defense": 84,
+              "stamina": 151
+            },
+            "normal": {
+              "level": 20,
+              "multiplier": 0.5974,
+              "minimumCp": 588,
+              "perfectCp": 635
+            },
+            "boosted": {
+              "level": 25,
+              "multiplier": 0.667934,
+              "minimumCp": 735,
+              "perfectCp": 794
+            }
+          }
+        ],
+        "required": [
+          "pokemon",
+          "stats",
+          "normal",
+          "boosted"
+        ],
+        "type": "object",
+        "properties": {
+          "pokemon": {
+            "$ref": "#/components/schemas/LivePokemon"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/RaidStats"
+          },
+          "normal": {
+            "$ref": "#/components/schemas/RaidCatchLevel"
+          },
+          "boosted": {
+            "$ref": "#/components/schemas/RaidCatchLevel"
+          }
+        }
+      },
+      "RaidCatchLevel": {
+        "examples": [
+          {
+            "level": 20,
+            "multiplier": 0.5974,
+            "minimumCp": 588,
+            "perfectCp": 635
+          }
+        ],
+        "required": [
+          "level",
+          "multiplier",
+          "minimumCp",
+          "perfectCp"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "multiplier": {
+            "type": "number",
+            "format": "double"
+          },
+          "minimumCp": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "perfectCp": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "RaidOwnedCopy": {
+        "examples": [
+          {
+            "id": "0f8c2d1e-5b7a-4c39-9e61-2a4d8b3f7c10",
+            "cp": 2680,
+            "level": 31.5,
+            "ivs": {
+              "attack": 12,
+              "defense": 13,
+              "stamina": 14
+            },
+            "nickname": null,
+            "costumeSprite": null,
+            "isShiny": false,
+            "counter": {
+              "pokemon": {
+                "dex": 445,
+                "formId": "garchomp",
+                "nameEn": "Garchomp",
+                "namePt": "Garchomp",
+                "types": [
+                  "dragon",
+                  "ground"
+                ],
+                "sprite": "pm445",
+                "spriteShiny": "pm445.s",
+                "spriteGigantamax": null
+              },
+              "isShadow": false,
+              "isMega": false,
+              "fast": {
+                "id": "MUD_SHOT",
+                "nameEn": "Mud Shot",
+                "namePt": null,
+                "type": "ground",
+                "kind": "Fast"
+              },
+              "charged": {
+                "id": "EARTH_POWER",
+                "nameEn": "Earth Power",
+                "namePt": "Poder da Terra",
+                "type": "ground",
+                "kind": "Charged"
+              },
+              "fastAvailability": "Normal",
+              "chargedAvailability": "EliteTm",
+              "dps": 14.8,
+              "seconds": 32,
+              "score": 35.2,
+              "shareOfBest": 1
+            }
+          }
+        ],
+        "required": [
+          "id",
+          "cp",
+          "level",
+          "ivs",
+          "nickname",
+          "costumeSprite",
+          "isShiny",
+          "counter"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cp": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "level": {
+            "type": "number",
+            "format": "double"
+          },
+          "ivs": {
+            "$ref": "#/components/schemas/RaidStats"
+          },
+          "nickname": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "costumeSprite": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isShiny": {
+            "type": "boolean"
+          },
+          "counter": {
+            "$ref": "#/components/schemas/RaidPageCounter"
+          }
+        }
+      },
+      "RaidOwnedCounters": {
+        "examples": [
+          {
+            "totalCopies": 1,
+            "counters": [
+              {
+                "id": "0f8c2d1e-5b7a-4c39-9e61-2a4d8b3f7c10",
+                "cp": 2680,
+                "level": 31.5,
+                "ivs": {
+                  "attack": 12,
+                  "defense": 13,
+                  "stamina": 14
+                },
+                "nickname": null,
+                "costumeSprite": null,
+                "isShiny": false,
+                "counter": {
+                  "pokemon": {
+                    "dex": 445,
+                    "formId": "garchomp",
+                    "nameEn": "Garchomp",
+                    "namePt": "Garchomp",
+                    "types": [
+                      "dragon",
+                      "ground"
+                    ],
+                    "sprite": "pm445",
+                    "spriteShiny": "pm445.s",
+                    "spriteGigantamax": null
+                  },
+                  "isShadow": false,
+                  "isMega": false,
+                  "fast": {
+                    "id": "MUD_SHOT",
+                    "nameEn": "Mud Shot",
+                    "namePt": null,
+                    "type": "ground",
+                    "kind": "Fast"
+                  },
+                  "charged": {
+                    "id": "EARTH_POWER",
+                    "nameEn": "Earth Power",
+                    "namePt": "Poder da Terra",
+                    "type": "ground",
+                    "kind": "Charged"
+                  },
+                  "fastAvailability": "Normal",
+                  "chargedAvailability": "EliteTm",
+                  "dps": 14.8,
+                  "seconds": 32,
+                  "score": 35.2,
+                  "shareOfBest": 1
+                }
+              }
+            ]
+          }
+        ],
+        "required": [
+          "totalCopies",
+          "counters"
+        ],
+        "type": "object",
+        "properties": {
+          "totalCopies": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "counters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RaidOwnedCopy"
+            }
+          }
+        }
+      },
+      "RaidPageCounter": {
+        "examples": [
+          {
+            "pokemon": {
+              "dex": 445,
+              "formId": "garchomp",
+              "nameEn": "Garchomp",
+              "namePt": "Garchomp",
+              "types": [
+                "dragon",
+                "ground"
+              ],
+              "sprite": "pm445",
+              "spriteShiny": "pm445.s",
+              "spriteGigantamax": null
+            },
+            "isShadow": false,
+            "isMega": false,
+            "fast": {
+              "id": "MUD_SHOT",
+              "nameEn": "Mud Shot",
+              "namePt": null,
+              "type": "ground",
+              "kind": "Fast"
+            },
+            "charged": {
+              "id": "EARTH_POWER",
+              "nameEn": "Earth Power",
+              "namePt": "Poder da Terra",
+              "type": "ground",
+              "kind": "Charged"
+            },
+            "fastAvailability": "Normal",
+            "chargedAvailability": "EliteTm",
+            "dps": 17.2,
+            "seconds": 38,
+            "score": 42.7,
+            "shareOfBest": 1
+          }
+        ],
+        "required": [
+          "pokemon",
+          "isShadow",
+          "isMega",
+          "fast",
+          "charged",
+          "fastAvailability",
+          "chargedAvailability",
+          "dps",
+          "seconds",
+          "score",
+          "shareOfBest"
+        ],
+        "type": "object",
+        "properties": {
+          "pokemon": {
+            "$ref": "#/components/schemas/LivePokemon"
+          },
+          "isShadow": {
+            "type": "boolean"
+          },
+          "isMega": {
+            "type": "boolean"
+          },
+          "fast": {
+            "$ref": "#/components/schemas/RaidPageMove"
+          },
+          "charged": {
+            "$ref": "#/components/schemas/RaidPageMove"
+          },
+          "fastAvailability": {
+            "$ref": "#/components/schemas/MoveAvailability"
+          },
+          "chargedAvailability": {
+            "$ref": "#/components/schemas/MoveAvailability"
+          },
+          "dps": {
+            "type": "number",
+            "format": "double"
+          },
+          "seconds": {
+            "type": "number",
+            "format": "double"
+          },
+          "score": {
+            "type": "number",
+            "format": "double"
+          },
+          "shareOfBest": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "RaidPageMove": {
+        "examples": [
+          {
+            "id": "EARTH_POWER",
+            "nameEn": "Earth Power",
+            "namePt": "Poder da Terra",
+            "type": "ground",
+            "kind": "Charged"
+          }
+        ],
+        "required": [
+          "id",
+          "nameEn",
+          "namePt",
+          "type",
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "namePt": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "type": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/MoveKind"
+          }
+        }
+      },
       "RaidRotations": {
         "examples": [
           {
@@ -7750,6 +8534,35 @@
           }
         },
         "description": "Current bosses and all announced future bosses, in chronological order within each list."
+      },
+      "RaidStats": {
+        "examples": [
+          {
+            "attack": 124,
+            "defense": 84,
+            "stamina": 151
+          }
+        ],
+        "required": [
+          "attack",
+          "defense",
+          "stamina"
+        ],
+        "type": "object",
+        "properties": {
+          "attack": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "defense": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stamina": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
       },
       "RaidTier": {
         "enum": [
@@ -8104,6 +8917,9 @@
     },
     {
       "name": "Live data"
+    },
+    {
+      "name": "Raids"
     }
   ]
 }

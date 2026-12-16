@@ -120,7 +120,13 @@ Board: https://github.com/users/Roxkax/projects/2 (kept in sync by the `Project 
 | E07-F02 Re-upload and what changed | Merged | #995 | Collection can preview and explicitly confirm a full Poke Genie replacement. Partial or expired previews preserve the saved collection. The diff keeps exact copies and only identifies an evolution or power-up for unambiguous matches. Import reports and changes remain available. Merged at `4500a80` after independent review. Optional owner QA testing is unverified. |
 | E07-F03 Collection list | Merged | #996 | Merged at `c677b3c` after independent review and passing CI. Collection shows saved copies on phone and desktop with search, sort, quick filters, final-evolution PvP ranks, and raid percentages. Optional owner QA feedback (#346) remains open. |
 | E07-F04 Collection privacy and scale | Merged | #997 | Merged at `302309e` after independent review and passing CI. Owner isolation, PostgreSQL deletion cascade, and the 5,000-row local scale check passed. Optional owner testing (#351) remains open. |
-| E08-F01 Raid bosses | Sprint 9 candidate | — | #354–#358. Battle opens C1 with current and upcoming raid bosses, tier filters, weaknesses, normal and boosted perfect CP, shiny markers, event links, and rotation dates. The existing switcher links Raids, Tier lists, and Teams. Sprint 10 owner QA feedback (#359) remains open. |
+| E08-F01 Raid bosses | Merged | #998 | Merged at `66ff989` after independent review and passing GitHub checks. #354–#358. Battle opens C1 with current and upcoming raid bosses, tier filters, weaknesses, normal and boosted perfect CP, shiny markers, event links, and rotation dates. The existing switcher links Raids, Tier lists, and Teams. Sprint 10 owner QA feedback (#359) remains open. |
+
+### Sprint 10 — Battle
+
+| Feature | Status | PRs | Notes |
+|---|---|---|---|
+| E08-F02 Raid boss page | Candidate for independent review | — | #360–#370. Battle → Raids opens the exact rotation with boss type matchups and move warnings, re-rankable counters, owned copy scoring with one Mega slot, and encounter-form CP and raid IV checks. Verified the Battle entry point with local synthetic data. Optional owner feedback (#371) remains open. |
 
 ### Other work done
 

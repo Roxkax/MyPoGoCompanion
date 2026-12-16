@@ -12,6 +12,7 @@ using MyPoGoCompanion.Api.Health;
 using MyPoGoCompanion.Api.LiveData;
 using MyPoGoCompanion.Api.Moves;
 using MyPoGoCompanion.Api.Pokedex;
+using MyPoGoCompanion.Api.Raids;
 using MyPoGoCompanion.Data.GameData;
 using MyPoGoCompanion.Data.LiveData;
 using MyPoGoCompanion.Data.Rankings;
@@ -92,6 +93,16 @@ internal static class OpenApiExamples
     private static readonly LiveEventReference _liveCommunityDay = new(Guid.Parse("33a31054-321a-4bd8-a15a-eb7d7ad3e18c"), "Community Day: Gible", "Dia Comunitário: Gible");
     private static readonly LiveRaidBoss _liveRaid = new(Guid.Parse("d0158b99-68e9-49aa-96d0-af09b2cba788"),
         _liveGible, RaidTier.OneStar, IsShadow: false, ShinyAvailable: true, _liveRotation, null, "gible", 635, 794);
+    private static readonly RaidPageMove _raidMudShot = new("MUD_SHOT", "Mud Shot", null, "ground", MoveKind.Fast);
+    private static readonly RaidPageMove _raidEarthPower = new("EARTH_POWER", "Earth Power", "Poder da Terra", "ground", MoveKind.Charged);
+    private static readonly RaidPageMove _raidDig = new("DIG", "Dig", null, "ground", MoveKind.Charged);
+    private static readonly RaidPageCounter _bossCounter = new(_liveGarchomp, false, false, _raidMudShot, _raidEarthPower,
+        MoveAvailability.Normal, MoveAvailability.EliteTm, 17.2, 38, 42.7, 1);
+    private static readonly RaidStats _raidCatchStats = new(124, 84, 151);
+    private static readonly RaidCatchLevel _raidNormal = new(20, 0.5974, 588, 635);
+    private static readonly RaidCatch _raidCatch = new(_liveGible, _raidCatchStats, _raidNormal, new RaidCatchLevel(25, 0.667934, 735, 794));
+    private static readonly RaidOwnedCopy _ownedCounter = new(_ashId, 2680, 31.5m, new RaidStats(12, 13, 14), null,
+        null, false, _bossCounter with { Score = 35.2, Dps = 14.8, Seconds = 32 });
     private static readonly LiveMaxBoss _liveMax = new(Guid.Parse("f714508c-cc07-43ee-a827-5677e30f7e2f"),
         _liveCharmander, 1, IsGigantamax: false, ShinyAvailable: true, _liveRotation, null);
     private static readonly LiveEventPokemon _liveFeatured = new(_liveGible, Shiny: true);
@@ -191,6 +202,15 @@ internal static class OpenApiExamples
         [typeof(LiveEventReference)] = _liveCommunityDay,
         [typeof(RaidRotations)] = new RaidRotations([_liveRaid], []),
         [typeof(LiveRaidBoss)] = _liveRaid,
+        [typeof(RaidBossPage)] = new RaidBossPage(_liveRaid.Id, _liveGible, RaidTier.OneStar, false, true,
+            _liveRotation, null, [_raidMudShot, _raidDig], [_bossCounter], _raidCatch),
+        [typeof(RaidCatch)] = _raidCatch,
+        [typeof(RaidStats)] = _raidCatchStats,
+        [typeof(RaidCatchLevel)] = _raidNormal,
+        [typeof(RaidPageMove)] = _raidEarthPower,
+        [typeof(RaidPageCounter)] = _bossCounter,
+        [typeof(RaidOwnedCopy)] = _ownedCounter,
+        [typeof(RaidOwnedCounters)] = new RaidOwnedCounters(1, [_ownedCounter]),
         [typeof(MaxBattleRotations)] = new MaxBattleRotations([_liveMax], []),
         [typeof(LiveMaxBoss)] = _liveMax,
         [typeof(LiveCalendarEvent)] = _liveEvent,

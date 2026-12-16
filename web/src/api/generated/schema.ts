@@ -651,6 +651,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/raids/bosses/{boss}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fought form, raid moves, best counters and catch form for one rotation. */
+        get: operations["GetRaidBossPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/raids/bosses/{boss}/owned": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rank the signed-in player's saved Pokémon against this raid boss. */
+        get: operations["GetOwnedRaidCounters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/saved-filters": {
         parameters: {
             query?: never;
@@ -3514,6 +3548,389 @@ export interface components {
             instance?: null | string;
         };
         /**
+         * @example {
+         *       "id": "d0158b99-68e9-49aa-96d0-af09b2cba788",
+         *       "pokemon": {
+         *         "dex": 443,
+         *         "formId": "gible",
+         *         "nameEn": "Gible",
+         *         "namePt": "Gible",
+         *         "types": [
+         *           "dragon",
+         *           "ground"
+         *         ],
+         *         "sprite": "pm443",
+         *         "spriteShiny": "pm443.s",
+         *         "spriteGigantamax": null
+         *       },
+         *       "tier": "OneStar",
+         *       "isShadow": false,
+         *       "shinyAvailable": true,
+         *       "schedule": {
+         *         "startsAt": "2026-10-27T10:30:00+00:00",
+         *         "endsAt": "2026-11-03T10:30:00+00:00"
+         *       },
+         *       "event": null,
+         *       "moves": [
+         *         {
+         *           "id": "MUD_SHOT",
+         *           "nameEn": "Mud Shot",
+         *           "namePt": null,
+         *           "type": "ground",
+         *           "kind": "Fast"
+         *         },
+         *         {
+         *           "id": "DIG",
+         *           "nameEn": "Dig",
+         *           "namePt": null,
+         *           "type": "ground",
+         *           "kind": "Charged"
+         *         }
+         *       ],
+         *       "counters": [
+         *         {
+         *           "pokemon": {
+         *             "dex": 445,
+         *             "formId": "garchomp",
+         *             "nameEn": "Garchomp",
+         *             "namePt": "Garchomp",
+         *             "types": [
+         *               "dragon",
+         *               "ground"
+         *             ],
+         *             "sprite": "pm445",
+         *             "spriteShiny": "pm445.s",
+         *             "spriteGigantamax": null
+         *           },
+         *           "isShadow": false,
+         *           "isMega": false,
+         *           "fast": {
+         *             "id": "MUD_SHOT",
+         *             "nameEn": "Mud Shot",
+         *             "namePt": null,
+         *             "type": "ground",
+         *             "kind": "Fast"
+         *           },
+         *           "charged": {
+         *             "id": "EARTH_POWER",
+         *             "nameEn": "Earth Power",
+         *             "namePt": "Poder da Terra",
+         *             "type": "ground",
+         *             "kind": "Charged"
+         *           },
+         *           "fastAvailability": "Normal",
+         *           "chargedAvailability": "EliteTm",
+         *           "dps": 17.2,
+         *           "seconds": 38,
+         *           "score": 42.7,
+         *           "shareOfBest": 1
+         *         }
+         *       ],
+         *       "catch": {
+         *         "pokemon": {
+         *           "dex": 443,
+         *           "formId": "gible",
+         *           "nameEn": "Gible",
+         *           "namePt": "Gible",
+         *           "types": [
+         *             "dragon",
+         *             "ground"
+         *           ],
+         *           "sprite": "pm443",
+         *           "spriteShiny": "pm443.s",
+         *           "spriteGigantamax": null
+         *         },
+         *         "stats": {
+         *           "attack": 124,
+         *           "defense": 84,
+         *           "stamina": 151
+         *         },
+         *         "normal": {
+         *           "level": 20,
+         *           "multiplier": 0.5974,
+         *           "minimumCp": 588,
+         *           "perfectCp": 635
+         *         },
+         *         "boosted": {
+         *           "level": 25,
+         *           "multiplier": 0.667934,
+         *           "minimumCp": 735,
+         *           "perfectCp": 794
+         *         }
+         *       }
+         *     }
+         */
+        RaidBossPage: {
+            /** Format: uuid */
+            id: string;
+            pokemon: components["schemas"]["LivePokemon"];
+            tier: components["schemas"]["RaidTier"];
+            isShadow: boolean;
+            shinyAvailable: boolean;
+            schedule: components["schemas"]["LiveSchedule"];
+            event: null | components["schemas"]["LiveEventReference"];
+            moves: components["schemas"]["RaidPageMove"][];
+            counters: components["schemas"]["RaidPageCounter"][];
+            catch: null | components["schemas"]["RaidCatch"];
+        };
+        /**
+         * @example {
+         *       "pokemon": {
+         *         "dex": 443,
+         *         "formId": "gible",
+         *         "nameEn": "Gible",
+         *         "namePt": "Gible",
+         *         "types": [
+         *           "dragon",
+         *           "ground"
+         *         ],
+         *         "sprite": "pm443",
+         *         "spriteShiny": "pm443.s",
+         *         "spriteGigantamax": null
+         *       },
+         *       "stats": {
+         *         "attack": 124,
+         *         "defense": 84,
+         *         "stamina": 151
+         *       },
+         *       "normal": {
+         *         "level": 20,
+         *         "multiplier": 0.5974,
+         *         "minimumCp": 588,
+         *         "perfectCp": 635
+         *       },
+         *       "boosted": {
+         *         "level": 25,
+         *         "multiplier": 0.667934,
+         *         "minimumCp": 735,
+         *         "perfectCp": 794
+         *       }
+         *     }
+         */
+        RaidCatch: {
+            pokemon: components["schemas"]["LivePokemon"];
+            stats: components["schemas"]["RaidStats"];
+            normal: components["schemas"]["RaidCatchLevel"];
+            boosted: components["schemas"]["RaidCatchLevel"];
+        };
+        /**
+         * @example {
+         *       "level": 20,
+         *       "multiplier": 0.5974,
+         *       "minimumCp": 588,
+         *       "perfectCp": 635
+         *     }
+         */
+        RaidCatchLevel: {
+            /** Format: int32 */
+            level: number;
+            /** Format: double */
+            multiplier: number;
+            /** Format: int32 */
+            minimumCp: number;
+            /** Format: int32 */
+            perfectCp: number;
+        };
+        /**
+         * @example {
+         *       "id": "0f8c2d1e-5b7a-4c39-9e61-2a4d8b3f7c10",
+         *       "cp": 2680,
+         *       "level": 31.5,
+         *       "ivs": {
+         *         "attack": 12,
+         *         "defense": 13,
+         *         "stamina": 14
+         *       },
+         *       "nickname": null,
+         *       "costumeSprite": null,
+         *       "isShiny": false,
+         *       "counter": {
+         *         "pokemon": {
+         *           "dex": 445,
+         *           "formId": "garchomp",
+         *           "nameEn": "Garchomp",
+         *           "namePt": "Garchomp",
+         *           "types": [
+         *             "dragon",
+         *             "ground"
+         *           ],
+         *           "sprite": "pm445",
+         *           "spriteShiny": "pm445.s",
+         *           "spriteGigantamax": null
+         *         },
+         *         "isShadow": false,
+         *         "isMega": false,
+         *         "fast": {
+         *           "id": "MUD_SHOT",
+         *           "nameEn": "Mud Shot",
+         *           "namePt": null,
+         *           "type": "ground",
+         *           "kind": "Fast"
+         *         },
+         *         "charged": {
+         *           "id": "EARTH_POWER",
+         *           "nameEn": "Earth Power",
+         *           "namePt": "Poder da Terra",
+         *           "type": "ground",
+         *           "kind": "Charged"
+         *         },
+         *         "fastAvailability": "Normal",
+         *         "chargedAvailability": "EliteTm",
+         *         "dps": 14.8,
+         *         "seconds": 32,
+         *         "score": 35.2,
+         *         "shareOfBest": 1
+         *       }
+         *     }
+         */
+        RaidOwnedCopy: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            cp: number;
+            /** Format: double */
+            level: number;
+            ivs: components["schemas"]["RaidStats"];
+            nickname: null | string;
+            costumeSprite: null | string;
+            isShiny: boolean;
+            counter: components["schemas"]["RaidPageCounter"];
+        };
+        /**
+         * @example {
+         *       "totalCopies": 1,
+         *       "counters": [
+         *         {
+         *           "id": "0f8c2d1e-5b7a-4c39-9e61-2a4d8b3f7c10",
+         *           "cp": 2680,
+         *           "level": 31.5,
+         *           "ivs": {
+         *             "attack": 12,
+         *             "defense": 13,
+         *             "stamina": 14
+         *           },
+         *           "nickname": null,
+         *           "costumeSprite": null,
+         *           "isShiny": false,
+         *           "counter": {
+         *             "pokemon": {
+         *               "dex": 445,
+         *               "formId": "garchomp",
+         *               "nameEn": "Garchomp",
+         *               "namePt": "Garchomp",
+         *               "types": [
+         *                 "dragon",
+         *                 "ground"
+         *               ],
+         *               "sprite": "pm445",
+         *               "spriteShiny": "pm445.s",
+         *               "spriteGigantamax": null
+         *             },
+         *             "isShadow": false,
+         *             "isMega": false,
+         *             "fast": {
+         *               "id": "MUD_SHOT",
+         *               "nameEn": "Mud Shot",
+         *               "namePt": null,
+         *               "type": "ground",
+         *               "kind": "Fast"
+         *             },
+         *             "charged": {
+         *               "id": "EARTH_POWER",
+         *               "nameEn": "Earth Power",
+         *               "namePt": "Poder da Terra",
+         *               "type": "ground",
+         *               "kind": "Charged"
+         *             },
+         *             "fastAvailability": "Normal",
+         *             "chargedAvailability": "EliteTm",
+         *             "dps": 14.8,
+         *             "seconds": 32,
+         *             "score": 35.2,
+         *             "shareOfBest": 1
+         *           }
+         *         }
+         *       ]
+         *     }
+         */
+        RaidOwnedCounters: {
+            /** Format: int32 */
+            totalCopies: number;
+            counters: components["schemas"]["RaidOwnedCopy"][];
+        };
+        /**
+         * @example {
+         *       "pokemon": {
+         *         "dex": 445,
+         *         "formId": "garchomp",
+         *         "nameEn": "Garchomp",
+         *         "namePt": "Garchomp",
+         *         "types": [
+         *           "dragon",
+         *           "ground"
+         *         ],
+         *         "sprite": "pm445",
+         *         "spriteShiny": "pm445.s",
+         *         "spriteGigantamax": null
+         *       },
+         *       "isShadow": false,
+         *       "isMega": false,
+         *       "fast": {
+         *         "id": "MUD_SHOT",
+         *         "nameEn": "Mud Shot",
+         *         "namePt": null,
+         *         "type": "ground",
+         *         "kind": "Fast"
+         *       },
+         *       "charged": {
+         *         "id": "EARTH_POWER",
+         *         "nameEn": "Earth Power",
+         *         "namePt": "Poder da Terra",
+         *         "type": "ground",
+         *         "kind": "Charged"
+         *       },
+         *       "fastAvailability": "Normal",
+         *       "chargedAvailability": "EliteTm",
+         *       "dps": 17.2,
+         *       "seconds": 38,
+         *       "score": 42.7,
+         *       "shareOfBest": 1
+         *     }
+         */
+        RaidPageCounter: {
+            pokemon: components["schemas"]["LivePokemon"];
+            isShadow: boolean;
+            isMega: boolean;
+            fast: components["schemas"]["RaidPageMove"];
+            charged: components["schemas"]["RaidPageMove"];
+            fastAvailability: components["schemas"]["MoveAvailability"];
+            chargedAvailability: components["schemas"]["MoveAvailability"];
+            /** Format: double */
+            dps: number;
+            /** Format: double */
+            seconds: number;
+            /** Format: double */
+            score: number;
+            /** Format: double */
+            shareOfBest: number;
+        };
+        /**
+         * @example {
+         *       "id": "EARTH_POWER",
+         *       "nameEn": "Earth Power",
+         *       "namePt": "Poder da Terra",
+         *       "type": "ground",
+         *       "kind": "Charged"
+         *     }
+         */
+        RaidPageMove: {
+            id: string;
+            nameEn: string;
+            namePt: null | string;
+            type: string;
+            kind: components["schemas"]["MoveKind"];
+        };
+        /**
          * @description Current bosses and all announced future bosses, in chronological order within each list.
          * @example {
          *       "now": [
@@ -3551,6 +3968,21 @@ export interface components {
         RaidRotations: {
             now: components["schemas"]["LiveRaidBoss"][];
             next: components["schemas"]["LiveRaidBoss"][];
+        };
+        /**
+         * @example {
+         *       "attack": 124,
+         *       "defense": 84,
+         *       "stamina": 151
+         *     }
+         */
+        RaidStats: {
+            /** Format: int32 */
+            attack: number;
+            /** Format: int32 */
+            defense: number;
+            /** Format: int32 */
+            stamina: number;
         };
         /** @enum {string} */
         RaidTier: "OneStar" | "ThreeStar" | "FiveStar" | "Mega" | "LegendaryMega" | "Elite";
@@ -5719,6 +6151,142 @@ export interface operations {
                      *       "title": "Bad Request",
                      *       "status": 400,
                      *       "detail": "What was wrong with the request, written for people."
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetRaidBossPage: {
+        parameters: {
+            query?: {
+                rotation?: string;
+                timeZone?: string;
+                fast?: string;
+                charged?: string;
+            };
+            header?: never;
+            path: {
+                boss: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RaidBossPage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+                     *       "title": "Bad Request",
+                     *       "status": 400,
+                     *       "detail": "What was wrong with the request, written for people."
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+                     *       "title": "Not Found",
+                     *       "status": 404
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetOwnedRaidCounters: {
+        parameters: {
+            query?: {
+                rotation?: string;
+                timeZone?: string;
+                fast?: string;
+                charged?: string;
+            };
+            header?: never;
+            path: {
+                boss: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RaidOwnedCounters"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+                     *       "title": "Bad Request",
+                     *       "status": 400,
+                     *       "detail": "What was wrong with the request, written for people."
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://tools.ietf.org/html/rfc9110#section-15.5.2",
+                     *       "title": "Unauthorized",
+                     *       "status": 401
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+                     *       "title": "Not Found",
+                     *       "status": 404
                      *     }
                      */
                     "application/problem+json": components["schemas"]["ProblemDetails"];

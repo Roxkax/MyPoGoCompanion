@@ -1,3 +1,4 @@
+import { raidBossLink } from '../raids/raidBoss'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import type { Schemas } from '../../api/client'
@@ -29,7 +30,7 @@ export function BossTiles({ bosses }: { bosses: Boss[] }) {
             ? t(`today.tiers.${boss.tier}`)
             : `${boss.stars}★ ${t(gmax ? 'versions.gmax' : 'versions.dynamax')}`
           const to = raid
-            ? `/battle/raids/${encodeURIComponent(pokemon.formId + (shadow ? '_shadow' : ''))}`
+            ? raidBossLink(boss)
             : `/pokedex/${pokemon.dex}?version=${encodeURIComponent(pokemon.formId)}`
           return (
             <Link key={boss.id} to={to} className="today-tile">

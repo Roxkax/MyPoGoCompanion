@@ -26,6 +26,7 @@ import { MoveScreen } from '../screens/moves/MoveScreen'
 import { MovesScreen } from '../screens/moves/MovesScreen'
 import { PokedexScreen } from '../screens/pokedex/PokedexScreen'
 import { PokemonScreen } from '../screens/pokemon/PokemonScreen'
+import { RaidBossScreen } from '../screens/raids/RaidBossScreen'
 import { RaidsScreen } from '../screens/raids/RaidsScreen'
 import { RouteError } from '../screens/RouteError'
 import { SettingsScreen } from '../screens/SettingsScreen'
@@ -75,7 +76,6 @@ const both: readonly DataKind[] = ['live', 'game']
 
 const today: BackTarget = { to: '/', label: 'today' }
 const calendar: BackTarget = { to: '/calendar', label: 'calendar' }
-const raids: BackTarget = { to: '/battle/raids', label: 'raids' }
 const collection: BackTarget = { to: '/collection', label: 'collection' }
 
 function screen(path: string, element: ReactNode, handle: ScreenHandle): RouteObject {
@@ -113,11 +113,7 @@ export function appRoutes(environment: AppEnvironment): RouteObject[] {
       title: 'raids',
       data: both,
     }),
-    screen(
-      'battle/raids/:boss',
-      detail(raids, undefined, soon('raidBoss', 'C2', 'E08-F02 Raid boss page')),
-      { title: 'raidBoss', data: both },
-    ),
+    screen('battle/raids/:boss', <RaidBossScreen />, { title: 'raidBoss', data: both }),
     { path: 'battle/tiers', element: <Navigate to="/battle/tiers/great-league" replace /> },
     ...['battle/tiers/raids/:type?', 'battle/tiers/:league'].map((path) =>
       screen(

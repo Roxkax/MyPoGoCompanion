@@ -116,6 +116,37 @@ public sealed class BossCountersTests
     }
 
     [Fact]
+    public void RankOwned_UsesRealStatsAndBothEquippedMoves_AndRetainsOtherCopies()
+    {
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+        var ivs = new Ivs(12, 11, 14);
+        var sceptile = Data.Sceptile with { FastMoves = ["BULLET_SEED"], ChargedMoves = ["FRENZY_PLANT"] };
+        var mega = Data.SceptileMega with { FastMoves = ["BULLET_SEED"], ChargedMoves = ["FRENZY_PLANT"] };
+        var attackers = new OwnedAttacker[]
+        {
+            new(first, sceptile, 31.5m, ivs),
+            new(first, mega, 31.5m, ivs),
+            new(second, sceptile, 29m, ivs),
+            new(second, mega, 29m, ivs),
+            new(Guid.NewGuid(), sceptile, 29.25m, ivs),
+            new(Guid.NewGuid(), sceptile with { ChargedMoves = [] }, 40m, Ivs.Perfect),
+        };
+        var ranked = _counters.RankOwned(_kyogre, attackers, bossCharged: "BLIZZARD");
+        Assert.Equal([first, second], ranked.Select(row => row.CopyId));
+        Assert.True(ranked[0].Counter.Pokemon.IsMega);
+        Assert.False(ranked[1].Counter.Pokemon.IsMega);
+        var stats = Assert.Single(ranked[0].Counter.PerBossMoveset).Score.Detail.Stats;
+        var cpm = Data.Multipliers.At(31.5m);
+        Assert.Equal((mega.Stats.Attack + 12) * cpm, stats.Attack);
+        Assert.Equal((mega.Stats.Defense + 11) * cpm, stats.Defense);
+        Assert.Equal((int)Math.Floor((mega.Stats.Stamina + 14) * cpm), stats.Hp);
+        Assert.Equal("FRENZY_PLANT", ranked[0].Counter.ChargedMoveId);
+        Assert.Equal(1, ranked[0].Counter.ShareOfBest);
+        Assert.InRange(ranked[1].Counter.ShareOfBest, 0, 1);
+    }
+
+    [Fact]
     public void WithOneMega_KeepsOnlyTheBestMega()
     {
         var ranked = _counters.Rank(_kyogre);

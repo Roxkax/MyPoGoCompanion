@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { raidBossLink } from '../raids/raidBoss'
 import { useTranslation } from 'react-i18next'
 import { $api } from '../../api/client'
 import { useCurrentLanguage, useFormats } from '../../i18n/languageContext'
@@ -42,7 +43,7 @@ function CalendarRow({ row }: { row: Row }) {
     if ('tier' in boss) {
       kind = t('calendar.raids') + ' · ' + t(`today.tiers.${boss.tier}`)
       if (boss.isShadow) kind += ' · ' + t('versions.shadow')
-      to = '/battle/raids/' + encodeURIComponent(pokemon.formId + (boss.isShadow ? '_shadow' : ''))
+      to = raidBossLink(boss)
     } else {
       gigantamax = boss.isGigantamax
       kind = boss.stars + '★ ' + t(gigantamax ? 'versions.gmax' : 'versions.dynamax')

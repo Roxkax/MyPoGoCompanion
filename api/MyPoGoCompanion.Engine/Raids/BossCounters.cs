@@ -28,6 +28,11 @@ public sealed record Counter(
     PokemonEntry Pokemon, string FastMoveId, string ChargedMoveId, bool EliteFast, bool EliteCharged,
     double Dps, double Seconds, double Tdo, double Score, double ShareOfBest, IReadOnlyList<CounterAgainst> PerBossMoveset);
 
+/// <summary>One possible attacker for a saved copy, in its usual or an unlocked Mega form.</summary>
+public sealed record OwnedAttacker(Guid CopyId, PokemonEntry Pokemon, decimal Level, Ivs Ivs);
+
+public sealed record OwnedCounter(Guid CopyId, Counter Counter);
+
 /// <summary>
 /// Counters against a specific raid boss (decision 2026-11-02). The boss's Attack and Defense are (base + 15) × its
 /// tier's CP multiplier (with the Shadow bonus for a Shadow boss). The counter's hits count its type effectiveness
@@ -47,7 +52,7 @@ public sealed class BossCounters
 
     private readonly IReadOnlyList<PokemonEntry> _counters;
     private readonly RaidMoveBook _moves;
-    private readonly double _cpm;
+    private readonly CpMultipliers _multipliers;
 
     /// <param name="entries">All entries (PvPoke's order); released ones, battle-only forms aside, are the counters.</param>
     public BossCounters(IEnumerable<PokemonEntry> entries, RaidMoveBook moves, CpMultipliers multipliers)
@@ -56,7 +61,7 @@ public sealed class BossCounters
         ArgumentNullException.ThrowIfNull(multipliers);
         _moves = moves ?? throw new ArgumentNullException(nameof(moves));
         _counters = [.. entries.Where(p => p.Released && !PokemonEntry.BattleOnly.Contains(p.Id))];
-        _cpm = multipliers.At(RaidFormula.Level);
+        _multipliers = multipliers;
     }
 
     /// <summary>
@@ -107,55 +112,96 @@ public sealed class BossCounters
     /// </summary>
     public IReadOnlyList<Counter> Rank(RaidBossSetup boss, string? bossFast = null, string? bossCharged = null)
     {
-        ArgumentNullException.ThrowIfNull(boss);
-        var bossMovesets = (
-            from f in boss.FastMoves
-            where bossFast is null || f.Id == bossFast
-            from c in boss.ChargedMoves
-            where bossCharged is null || c.Id == bossCharged
-            select (Fast: f, Charged: c)).ToList();
-        if (bossMovesets.Count == 0)
-        {
-            throw new ArgumentException("The boss has no moveset with the moves picked.", nameof(boss));
-        }
-
-        var bossStats = BossStats(boss);
-        var counters = new List<Counter>();
-        foreach (var p in _counters)
-        {
-            var stats = RaidFormula.Stats(p, _cpm);
-            var types = p.Types;
-            var incoming = bossMovesets.Select(m => BossDps(boss, m.Fast, m.Charged, stats, types)).ToList();
-            Counter? best = null;
-            foreach (var f in Moves(p.FastMoves, true))
-            {
-                var fastMultiplier = Multiplier(p, f.Type, boss.Boss.Types);
-                foreach (var c in Moves(p.ChargedMoves, false))
-                {
-                    var chargedMultiplier = Multiplier(p, c.Type, boss.Boss.Types);
-                    var per = bossMovesets.Select((m, i) => new CounterAgainst(m.Fast.Id, m.Charged.Id,
-                        RaidFormula.Score(stats, f, c, fastMultiplier, chargedMultiplier, bossStats.Defense, incoming[i]))).ToList();
-                    var score = per.Average(x => x.Score.Score);
-                    // A moveset that deals no damage and gains no energy (Ditto's Transform) has no score: left out.
-                    if (double.IsFinite(score) && (best is null || score > best.Score))
-                    {
-                        var elite = p.EliteMoves.ToHashSet(StringComparer.Ordinal);
-                        best = new Counter(p, f.Id, c.Id, elite.Contains(f.Id), elite.Contains(c.Id),
-                            per.Average(x => x.Score.Dps), per.Average(x => x.Score.Seconds), per.Average(x => x.Score.Tdo),
-                            score, 0, per);
-                    }
-                }
-            }
-
-            if (best is not null)
-            {
-                counters.Add(best);
-            }
-        }
-
-        var ordered = counters.OrderByDescending(c => c.Score).ToList();
+        var movesets = BossMovesets(boss, bossFast, bossCharged);
+        var defense = BossStats(boss).Defense;
+        var cpm = _multipliers.At(RaidFormula.Level);
+        var ordered = _counters.Select(p => Best(p, RaidFormula.Stats(p, cpm), boss, defense, movesets))
+            .OfType<Counter>().OrderByDescending(c => c.Score).ToList();
         var top = ordered.Count > 0 ? ordered[0].Score : 1;
         return [.. ordered.Select(c => c with { ShareOfBest = c.Score / top })];
+    }
+
+    /// <summary>Uses the saved moves, level and IVs. Each copy can be used once, with at most one Mega or Primal.</summary>
+    public IReadOnlyList<OwnedCounter> RankOwned(
+        RaidBossSetup boss, IEnumerable<OwnedAttacker> attackers, string? bossFast = null, string? bossCharged = null)
+    {
+        ArgumentNullException.ThrowIfNull(attackers);
+        var movesets = BossMovesets(boss, bossFast, bossCharged);
+        var defense = BossStats(boss).Defense;
+        var ordered = new List<OwnedCounter>();
+        foreach (var attacker in attackers)
+        {
+            if (attacker.Level < 1 || attacker.Level > _multipliers.MaxLevel ||
+                attacker.Level * 2 != decimal.Truncate(attacker.Level * 2))
+            {
+                continue;
+            }
+
+            var stats = RaidFormula.Stats(attacker.Pokemon, _multipliers.At(attacker.Level), attacker.Ivs);
+            if (Best(attacker.Pokemon, stats, boss, defense, movesets, owned: true) is { } counter)
+            {
+                ordered.Add(new OwnedCounter(attacker.CopyId, counter));
+            }
+        }
+
+        var result = new List<OwnedCounter>();
+        var used = new HashSet<Guid>();
+        var mega = false;
+        foreach (var row in ordered.OrderByDescending(row => row.Counter.Score))
+        {
+            if ((mega && row.Counter.Pokemon.IsMega) || !used.Add(row.CopyId))
+            {
+                continue;
+            }
+
+            mega |= row.Counter.Pokemon.IsMega;
+            var best = result.Count == 0 ? row.Counter.Score : result[0].Counter.Score;
+            result.Add(new OwnedCounter(row.CopyId, row.Counter with { ShareOfBest = row.Counter.Score / best }));
+        }
+
+        return result;
+    }
+
+    private static List<(RaidMove Fast, RaidMove Charged)> BossMovesets(RaidBossSetup boss, string? fast, string? charged)
+    {
+        ArgumentNullException.ThrowIfNull(boss);
+        var movesets = (
+            from f in boss.FastMoves
+            where fast is null || f.Id == fast
+            from c in boss.ChargedMoves
+            where charged is null || c.Id == charged
+            select (f, c)).ToList();
+        return movesets.Count > 0 ? movesets
+            : throw new ArgumentException("The boss has no moveset with the moves picked.", nameof(boss));
+    }
+
+    private Counter? Best(PokemonEntry pokemon, BattleStats stats, RaidBossSetup boss, double defense,
+        List<(RaidMove Fast, RaidMove Charged)> movesets, bool owned = false)
+    {
+        var incoming = movesets.Select(m => BossDps(boss, m.Fast, m.Charged, stats, pokemon.Types)).ToArray();
+        Counter? best = null;
+        foreach (var f in Moves(pokemon.FastMoves, fast: true, owned))
+        {
+            var fastMultiplier = Multiplier(pokemon, f.Type, boss.Boss.Types);
+            foreach (var c in Moves(pokemon.ChargedMoves, fast: false, owned))
+            {
+                var chargedMultiplier = Multiplier(pokemon, c.Type, boss.Boss.Types);
+                var per = movesets.Select((m, i) => new CounterAgainst(m.Fast.Id, m.Charged.Id,
+                    RaidFormula.Score(stats, f, c, fastMultiplier, chargedMultiplier, defense, incoming[i]))).ToList();
+                var score = per.Average(x => x.Score.Score);
+                // Sets such as Transform/Struggle and extreme out-of-model scores cannot be ranked.
+                if (double.IsFinite(score) && score > 0 && per.All(x => x.Score.Dps > 0)
+                    && (best is null || score > best.Score))
+                {
+                    best = new Counter(pokemon, f.Id, c.Id, pokemon.EliteMoves.Contains(f.Id, StringComparer.Ordinal),
+                        pokemon.EliteMoves.Contains(c.Id, StringComparer.Ordinal),
+                        per.Average(x => x.Score.Dps), per.Average(x => x.Score.Seconds), per.Average(x => x.Score.Tdo),
+                        score, 0, per);
+                }
+            }
+        }
+
+        return best;
     }
 
     /// <summary>The first <paramref name="count"/> counters with at most one Mega or Primal (the page's one Mega slot).</summary>
@@ -195,8 +241,8 @@ public sealed class BossCounters
     private static double BossMultiplier(PokemonEntry boss, string moveType, IReadOnlyList<string> defenderTypes) =>
         (boss.Types.Contains(moveType, StringComparer.Ordinal) ? RaidFormula.Stab : 1.0) * TypeChart.Effectiveness(moveType, defenderTypes);
 
-    private IEnumerable<RaidMove> Moves(IEnumerable<string> ids, bool fast) =>
-        ids.Where(id => !RaidRanker.ExcludedMoves.Contains(id))
+    private IEnumerable<RaidMove> Moves(IEnumerable<string> ids, bool fast, bool owned) =>
+        ids.Where(id => owned || !RaidRanker.ExcludedMoves.Contains(id))
             .Select(id => fast ? _moves.Fast(id) : _moves.Charged(id))
-            .OfType<RaidMove>();
+            .OfType<RaidMove>().Where(move => move.Duration > 0);
 }

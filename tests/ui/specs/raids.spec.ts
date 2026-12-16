@@ -29,7 +29,7 @@ test('Battle shows current and upcoming raids with tier filters and boss details
   await page.getByRole('button', { name: 'Mega', exact: true }).click()
   await expect(upcoming.getByRole('link', { name: 'Mega Rayquaza' })).toBeVisible()
   await now.getByRole('link', { name: 'Mega Gengar' }).click()
-  await expect(page).toHaveURL(/\/battle\/raids\/gengar_mega$/)
+  await expect(page).toHaveURL(/\/battle\/raids\/gengar_mega\?rotation=/)
   await page.getByRole('link', { name: 'Raids', exact: true }).first().click()
   const switcher = page.getByRole('navigation', { name: 'Battle sections' })
   await switcher.getByRole('link', { name: 'Teams' }).click()
