@@ -66,3 +66,23 @@
   color: var(--accent);
   background: var(--accent-soft);
 }
+
+.collection-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.collection-counts [aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--surface);
+}
+
+.collection-change {
+  display: grid;
+  gap: 0.25rem;
+  padding-block: 0.5rem;
+  border-top: 1px solid var(--line);
+}

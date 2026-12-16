@@ -1,6 +1,9 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using MyPoGoCompanion.Api.Collection;
@@ -26,6 +29,65 @@ public sealed class CollectionImportEndpointsTests
         Assert.IsType<UnauthorizedHttpResult>(result.Result);
         var retry = await CollectionImportEndpoints.RetryAsync(Guid.NewGuid(), request, new ClaimsPrincipal(), kit.Db, queue, kit.Clock, Ct);
         Assert.IsType<UnauthorizedHttpResult>(retry.Result);
+        var preview = await CollectionImportEndpoints.PreviewAsync(request, new ClaimsPrincipal(), kit.Db, queue, kit.Clock, Ct);
+        Assert.IsType<UnauthorizedHttpResult>(preview.Result);
+        var confirm = await CollectionImportEndpoints.ConfirmAsync(Guid.NewGuid(), request, new ClaimsPrincipal(), kit.Db, queue, kit.Clock, Ct);
+        Assert.IsType<UnauthorizedHttpResult>(confirm.Result);
+    }
+
+    [Fact]
+    public async Task ReplacementRoutesRequireAnAccountAndHistoryResponsesArePrivate()
+    {
+        using var kit = new AuthTestKit();
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Services.AddSingleton(kit.Db);
+        builder.Services.AddSingleton<TimeProvider>(kit.Clock);
+        builder.Services.AddSingleton<ImportQueue>();
+        await using var app = builder.Build();
+        app.MapCollectionImportEndpoints();
+        var routes = ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints).OfType<RouteEndpoint>().ToArray();
+
+        foreach (var name in new[] { "PreviewCollectionReplacement", "ConfirmCollectionReplacement", "GetCollectionChanges" })
+        {
+            var endpoint = Assert.Single(routes, route => route.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName == name);
+            Assert.NotNull(endpoint.Metadata.GetMetadata<IAuthorizeData>());
+        }
+
+        var changes = Assert.Single(routes, route => route.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName == "GetCollectionChanges");
+        var context = new DefaultHttpContext { RequestServices = app.Services, RequestAborted = Ct, User = Signed(Guid.NewGuid()) };
+        context.Request.Method = HttpMethods.Get;
+        context.Request.RouteValues["id"] = Guid.NewGuid().ToString();
+        await changes.RequestDelegate!(context);
+        Assert.Equal(StatusCodes.Status404NotFound, context.Response.StatusCode);
+        Assert.Equal("no-store", context.Response.Headers.CacheControl.ToString());
+    }
+
+    [Fact]
+    public async Task ExpiredPreviewShowsTheReportItWouldHaveReplaced()
+    {
+        using var kit = new AuthTestKit();
+        var user = await kit.AddUserAsync("preview@example.test");
+        var previous = new CollectionImport { UserId = user.Id, Status = ImportStatus.Done };
+        var preview = new CollectionImport
+        {
+            UserId = user.Id,
+            ReplacesId = previous.Id,
+            UploadedAt = kit.Clock.Now,
+            FinishedAt = kit.Clock.Now,
+            Status = ImportStatus.ReadyToReplace,
+            NewCount = 2,
+        };
+        kit.Db.AddRange(previous, preview);
+        await kit.Db.SaveChangesAsync(Ct);
+
+        var ready = await CollectionImportEndpoints.GetAsync(preview.Id, Signed(user.Id), kit.Db, kit.Clock, Ct);
+        var readyReport = Assert.IsType<Ok<ImportReportResponse>>(ready.Result).Value!;
+        Assert.Equal((ImportStatus.ReadyToReplace, 2), (readyReport.Status, readyReport.NewCount));
+
+        kit.Clock.Advance(CollectionImportEndpoints.PreviewLifetime);
+        var report = await CollectionImportEndpoints.GetAsync(preview.Id, Signed(user.Id), kit.Db, kit.Clock, Ct);
+        var expired = Assert.IsType<Ok<ImportReportResponse>>(report.Result).Value!;
+        Assert.Equal((ImportStatus.Failed, "previewUnavailable", previous.Id), (expired.Status, expired.Error, expired.ReplacesId));
     }
 
     [Theory]

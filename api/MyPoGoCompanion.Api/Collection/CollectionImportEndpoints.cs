@@ -16,10 +16,14 @@ public sealed record ImportRowResponse(int Row, string Name, string? Form, int? 
 
 public sealed record ImportReportResponse(
     Guid Id, ImportStatus Status, DateTimeOffset UploadedAt, int RowCount, int ImportedCount, int UnrecognisedCount,
-    string? Error, IReadOnlyList<ImportRowResponse> UnrecognisedRows, Guid? RetryOfId = null);
+    string? Error, IReadOnlyList<ImportRowResponse> UnrecognisedRows, Guid? RetryOfId = null,
+    Guid? ReplacesId = null, int NewCount = 0, int GoneCount = 0, int ChangedCount = 0);
 
 internal static class CollectionImportEndpoints
 {
+    private enum UploadAction { First, Recover, Preview, Confirm }
+
+    internal static readonly TimeSpan PreviewLifetime = TimeSpan.FromHours(1);
     internal const int MaxBytes = 5 * 1024 * 1024;
     private static readonly UTF8Encoding _utf8 = new(false, true);
 
@@ -37,6 +41,13 @@ internal static class CollectionImportEndpoints
             .WithSummary("Queues a UTF-8 Poke Genie CSV, up to 5 MiB, for a first collection import."));
         Upload(group.MapPost("/{id:guid}/retry", RetryAsync).WithName("RetryCollectionImport")
             .WithSummary("Queues recovery of skipped rows from the same export for the latest partial report."));
+        Upload(group.MapPost("/replacement", PreviewAsync).WithName("PreviewCollectionReplacement")
+            .WithSummary("Validates a complete Poke Genie export and previews changes without writing to the collection."));
+        Upload(group.MapPost("/{id:guid}/replace", ConfirmAsync).WithName("ConfirmCollectionReplacement")
+            .WithSummary("Confirms a replacement preview with the same export."));
+        group.MapGet("/{id:guid}/changes", CollectionChangeEndpoints.GetAsync).WithName("GetCollectionChanges")
+            .WithSummary("Reads the confirmed changes for an import owned by the signed-in account.")
+            .ProducesProblem(StatusCodes.Status404NotFound);
         group.MapGet("/latest", GetLatestAsync).WithName("GetLatestCollectionImport")
             .WithSummary("Reads the signed-in account's latest import progress or report.")
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -59,15 +70,25 @@ internal static class CollectionImportEndpoints
     internal static Task<Results<Accepted<ImportReportResponse>, ProblemHttpResult, UnauthorizedHttpResult>> StartAsync(
         HttpRequest request, ClaimsPrincipal user, AppDbContext db, ImportQueue queue, TimeProvider clock,
         CancellationToken cancellationToken) =>
-        QueueAsync(null, request, user, db, queue, clock, cancellationToken);
+        QueueAsync(UploadAction.First, null, request, user, db, queue, clock, cancellationToken);
 
     internal static Task<Results<Accepted<ImportReportResponse>, ProblemHttpResult, UnauthorizedHttpResult>> RetryAsync(
         Guid id, HttpRequest request, ClaimsPrincipal user, AppDbContext db, ImportQueue queue, TimeProvider clock,
         CancellationToken cancellationToken) =>
-        QueueAsync(id, request, user, db, queue, clock, cancellationToken);
+        QueueAsync(UploadAction.Recover, id, request, user, db, queue, clock, cancellationToken);
+
+    internal static Task<Results<Accepted<ImportReportResponse>, ProblemHttpResult, UnauthorizedHttpResult>> PreviewAsync(
+        HttpRequest request, ClaimsPrincipal user, AppDbContext db, ImportQueue queue, TimeProvider clock,
+        CancellationToken cancellationToken) =>
+        QueueAsync(UploadAction.Preview, null, request, user, db, queue, clock, cancellationToken);
+
+    internal static Task<Results<Accepted<ImportReportResponse>, ProblemHttpResult, UnauthorizedHttpResult>> ConfirmAsync(
+        Guid id, HttpRequest request, ClaimsPrincipal user, AppDbContext db, ImportQueue queue, TimeProvider clock,
+        CancellationToken cancellationToken) =>
+        QueueAsync(UploadAction.Confirm, id, request, user, db, queue, clock, cancellationToken);
 
     private static async Task<Results<Accepted<ImportReportResponse>, ProblemHttpResult, UnauthorizedHttpResult>> QueueAsync(
-        Guid? retryOfId, HttpRequest request, ClaimsPrincipal user, AppDbContext db, ImportQueue queue, TimeProvider clock,
+        UploadAction action, Guid? id, HttpRequest request, ClaimsPrincipal user, AppDbContext db, ImportQueue queue, TimeProvider clock,
         CancellationToken cancellationToken)
     {
         if (AccessTokens.UserId(user) is not { } userId)
@@ -117,19 +138,56 @@ internal static class CollectionImportEndpoints
             }
 
             var latest = await LatestCompleted(owned).FirstOrDefaultAsync(cancellationToken);
-            if (retryOfId is null ? latest is not null : latest?.Id != retryOfId || latest.UnrecognisedCount <= 0)
-            {
-                return Problem(409, "existingImport");
-            }
-
             var fingerprint = ImportRecovery.Fingerprint(csv);
-            if (latest?.SourceFingerprint is { } expected && expected != fingerprint)
+            CollectionImport import;
+            if (action == UploadAction.Confirm)
             {
-                return Problem(422, "sourceMismatch");
+                var preview = await db.CollectionImports.SingleOrDefaultAsync(candidate => candidate.Id == id
+                    && candidate.UserId == userId, cancellationToken);
+                if (latest is null || !CanConfirm(preview, latest.Id, now))
+                {
+                    return Problem(409, "previewUnavailable");
+                }
+
+                import = preview!;
+                if (import.SourceFingerprint != fingerprint)
+                {
+                    return Problem(422, "sourceMismatch");
+                }
+
+                import.Status = ImportStatus.Queued;
+                import.UploadedAt = now;
+                import.FinishedAt = null;
+            }
+            else
+            {
+                var canQueue = action switch
+                {
+                    UploadAction.First => latest is null,
+                    UploadAction.Recover => latest is { UnrecognisedCount: > 0 } && latest.Id == id,
+                    _ => latest is not null,
+                };
+                if (!canQueue)
+                {
+                    return Problem(409, "existingImport");
+                }
+
+                if (action == UploadAction.Recover && latest?.SourceFingerprint is { } expected && expected != fingerprint)
+                {
+                    return Problem(422, "sourceMismatch");
+                }
+
+                import = new CollectionImport
+                {
+                    UserId = userId,
+                    UploadedAt = now,
+                    Status = ImportStatus.Queued,
+                    RetryOfId = action == UploadAction.Recover ? id : null,
+                    ReplacesId = action == UploadAction.Preview ? latest?.Id : null,
+                };
+                db.CollectionImports.Add(import);
             }
 
-            var import = new CollectionImport { UserId = userId, UploadedAt = now, Status = ImportStatus.Queued, RetryOfId = retryOfId };
-            db.CollectionImports.Add(import);
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             handedOff = queue.Enqueue(new(import.Id, now, csv, fingerprint));
@@ -210,14 +268,19 @@ internal static class CollectionImportEndpoints
         return import is null ? TypedResults.NotFound() : TypedResults.Ok(Response(import, clock.GetUtcNow()));
     }
 
+    internal static bool CanConfirm(CollectionImport? preview, Guid latestId, DateTimeOffset now) =>
+        preview is { Status: ImportStatus.ReadyToReplace, PreviewFingerprint: not null } && preview.ReplacesId == latestId
+        && preview.FinishedAt > now - PreviewLifetime;
+
     private static ImportReportResponse Response(CollectionImport import, DateTimeOffset now)
     {
+        var previewExpired = import.Status == ImportStatus.ReadyToReplace && import.FinishedAt <= now - PreviewLifetime;
         var expired = import.FinishedAt == null && import.Status is not (ImportStatus.Done or ImportStatus.Failed)
             && now - import.UploadedAt >= ImportQueue.Lifetime;
-        return new(import.Id, expired ? ImportStatus.Failed : import.Status, import.UploadedAt, import.RowCount,
-            import.ImportedCount, import.UnrecognisedCount, expired ? "processingFailed" : import.Error,
+        return new(import.Id, expired || previewExpired ? ImportStatus.Failed : import.Status, import.UploadedAt, import.RowCount,
+            import.ImportedCount, import.UnrecognisedCount, previewExpired ? "previewUnavailable" : expired ? "processingFailed" : import.Error,
             [.. import.UnrecognisedRows.OrderBy(row => row.RowNumber)
-                .Select(row => new ImportRowResponse(row.RowNumber, row.Name, row.Form, row.Cp, row.Reason))], import.RetryOfId);
+                .Select(row => new ImportRowResponse(row.RowNumber, row.Name, row.Form, row.Cp, row.Reason))], import.RetryOfId, import.ReplacesId, import.NewCount, import.GoneCount, import.ChangedCount);
     }
 
     private static ProblemHttpResult Problem(int status, string code) =>

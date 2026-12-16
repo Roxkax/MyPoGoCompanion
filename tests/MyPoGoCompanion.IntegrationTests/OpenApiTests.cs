@@ -164,6 +164,13 @@ public sealed partial class OpenApiTests(PostgresFixture postgres)
             System.Text.Encoding.UTF8, "text/csv");
         using var accepted = await Call(client, HttpMethod.Post, imports, csv, misty.AccessToken);
         var importPath = accepted.Headers.Location!.OriginalString;
+        using var previewCsv = new StringContent("Name,Form,Pokemon Number,CP,Atk IV,Def IV,Sta IV,Level Min\nGible,,443,100,15,15,15,5",
+            System.Text.Encoding.UTF8, "text/csv");
+        await Call(client, HttpMethod.Post, $"{imports}/replacement", previewCsv, owner.AccessToken);
+        using var confirmationCsv = new StringContent("Name,Form,Pokemon Number,CP,Atk IV,Def IV,Sta IV,Level Min\nGible,,443,100,15,15,15,5",
+            System.Text.Encoding.UTF8, "text/csv");
+        await Call(client, HttpMethod.Post, $"{importPath}/replace", confirmationCsv, owner.AccessToken);
+        await Call(client, HttpMethod.Get, $"{importPath}/changes", token: owner.AccessToken);
         using var retryCsv = new StringContent("Name,Form,Pokemon Number,CP,Atk IV,Def IV,Sta IV,Level Min\nGible,,443,100,15,15,15,5",
             System.Text.Encoding.UTF8, "text/csv");
         await Call(client, HttpMethod.Post, $"{importPath}/retry", retryCsv, owner.AccessToken);

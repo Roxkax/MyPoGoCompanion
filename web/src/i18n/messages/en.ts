@@ -294,12 +294,37 @@ export const en = {
   collectionImport: {
     intro: 'Upload your Poke Genie export to start your collection.',
     upload: 'Upload Poke Genie CSV',
-    fileHelp:
-      'Export your collection from Poke Genie as a CSV, then choose the file here. Maximum 5 MiB.',
-    retryHelp:
-      'Choose the original, unchanged Poke Genie CSV. Only skipped rows can be added. Maximum 5 MiB.',
-    retrySkipped: 'Retry skipped rows',
+
     previousReport: 'Previous import report',
+    uploadNew: 'Upload new export',
+    replacementReady: 'Review replacement',
+    currentPreserved: 'Your current collection is still saved.',
+    noChanges: 'No changes to show.',
+    changeFilters: 'Filter collection changes',
+    uploadHelp: {
+      first:
+        'Export your collection from Poke Genie as a CSV, then choose the file here. Maximum 5 MiB.',
+      retry:
+        'Choose the original, unchanged Poke Genie CSV. Only skipped rows can be added. Maximum 5 MiB.',
+      preview:
+        'Choose a complete Poke Genie export. You can review what would change before replacing your collection.',
+      confirm:
+        'Select the same CSV again to confirm. This will replace your saved collection with the reviewed export.',
+    },
+    uploadAction: {
+      first: 'Import collection',
+      retry: 'Retry skipped rows',
+      preview: 'Preview changes',
+      confirm: 'Replace collection',
+    },
+    changeFilter: { All: 'All', Changed: 'Changed', New: 'New', Gone: 'Gone' },
+    changeCount: { Changed: '{{count}} changed', New: '{{count}} new', Gone: '{{count}} gone' },
+    changeReason: {
+      evolved: 'Evolved',
+      'powered-up': 'Powered up',
+      'new-moves': 'Moves changed',
+      'details-changed': 'Details changed',
+    },
     file: 'Poke Genie CSV file',
     start: 'Import collection',
     uploading: 'Uploading…',
@@ -313,6 +338,7 @@ export const en = {
       Queued: 'Waiting to start',
       Reading: 'Reading and checking the Poke Genie export',
       Matching: 'Matching Pokémon to the Pokédex',
+      Comparing: 'Compare collection changes',
       Saving: 'Saving your collection',
     },
     rows_one: '{{count}} row in the export',
@@ -331,9 +357,14 @@ export const en = {
         'Choose a valid UTF-8 Poke Genie CSV with at least one Pokémon and at most 20,000 rows.',
       sourceMismatch:
         'This file could not be verified against the original import. Choose the original, unchanged CSV.',
+      replacementMismatch: 'Choose the same CSV you used to preview this replacement.',
       nothingRecovered: 'No additional rows could be recovered from this export.',
       retryUnavailable:
         'This report is no longer available for retry. Open Collection to find the current report.',
+      incompleteReplacement:
+        'This export has rows that could not be imported. Use a complete export with recognised rows to replace your collection.',
+      previewUnavailable:
+        'This preview is no longer current. Upload the export again to review the changes.',
       tooLarge: 'Choose a CSV that is 5 MiB or smaller.',
       existingImport: 'You already have an import. Open Collection to see its progress or report.',
       busy: 'The import service is busy. Try again shortly.',

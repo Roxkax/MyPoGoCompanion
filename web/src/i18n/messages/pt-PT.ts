@@ -317,12 +317,41 @@ export const ptPT: Messages<typeof en> = {
   collectionImport: {
     intro: 'Carrega a exportação do Poke Genie para começar a tua coleção.',
     upload: 'Carregar CSV do Poke Genie',
-    fileHelp:
-      'Exporta a tua coleção do Poke Genie em CSV e escolhe aqui o ficheiro. Máximo de 5 MiB.',
-    retryHelp:
-      'Escolhe o CSV original do Poke Genie, sem alterações. Só as linhas anteriormente ignoradas podem ser adicionadas. Máximo de 5 MiB.',
-    retrySkipped: 'Tentar novamente as linhas ignoradas',
+
     previousReport: 'Relatório anterior da importação',
+    uploadNew: 'Carregar nova exportação',
+    replacementReady: 'Rever substituição',
+    currentPreserved: 'A tua coleção atual continua guardada.',
+    noChanges: 'Não há alterações para mostrar.',
+    changeFilters: 'Filtrar alterações da coleção',
+    uploadHelp: {
+      first:
+        'Exporta a tua coleção do Poke Genie em CSV e escolhe aqui o ficheiro. Máximo de 5 MiB.',
+      retry:
+        'Escolhe o CSV original do Poke Genie, sem alterações. Só as linhas anteriormente ignoradas podem ser adicionadas. Máximo de 5 MiB.',
+      preview:
+        'Escolhe uma exportação completa do Poke Genie. Podes rever as alterações antes de substituir a coleção.',
+      confirm:
+        'Seleciona novamente o mesmo CSV para confirmar. A exportação revista vai substituir a coleção guardada.',
+    },
+    uploadAction: {
+      first: 'Importar coleção',
+      retry: 'Tentar novamente as linhas ignoradas',
+      preview: 'Pré-visualizar alterações',
+      confirm: 'Substituir coleção',
+    },
+    changeFilter: { All: 'Todas', Changed: 'Alterados', New: 'Novos', Gone: 'Removidos' },
+    changeCount: {
+      Changed: '{{count}} alterados',
+      New: '{{count}} novos',
+      Gone: '{{count}} removidos',
+    },
+    changeReason: {
+      evolved: 'Evoluiu',
+      'powered-up': 'Subiu de nível',
+      'new-moves': 'Ataques alterados',
+      'details-changed': 'Detalhes alterados',
+    },
     file: 'Ficheiro CSV do Poke Genie',
     start: 'Importar coleção',
     uploading: 'A carregar…',
@@ -336,6 +365,7 @@ export const ptPT: Messages<typeof en> = {
       Queued: 'À espera de começar',
       Reading: 'A ler e validar a exportação do Poke Genie',
       Matching: 'A identificar Pokémon na Pokédex',
+      Comparing: 'A comparar alterações na coleção',
       Saving: 'A guardar a tua coleção',
     },
     rows_one: '{{count}} linha na exportação',
@@ -354,9 +384,15 @@ export const ptPT: Messages<typeof en> = {
         'Escolhe um CSV UTF-8 válido do Poke Genie com pelo menos um Pokémon e no máximo 20 000 linhas.',
       sourceMismatch:
         'Não foi possível verificar este ficheiro com a importação original. Escolhe o CSV original, sem alterações.',
+      replacementMismatch:
+        'Seleciona o mesmo CSV que usaste para pré-visualizar esta substituição.',
       nothingRecovered: 'Não foi possível recuperar mais linhas desta exportação.',
       retryUnavailable:
         'Já não é possível tentar novamente a partir deste relatório. Abre a Coleção para veres o relatório atual.',
+      incompleteReplacement:
+        'Esta exportação tem linhas que não puderam ser importadas. Usa uma exportação completa com linhas reconhecidas para substituir a coleção.',
+      previewUnavailable:
+        'Esta pré-visualização já não está atualizada. Carrega novamente a exportação para rever as alterações.',
       tooLarge: 'Escolhe um CSV com 5 MiB ou menos.',
       existingImport: 'Já tens uma importação. Abre a Coleção para ver o progresso ou o relatório.',
       busy: 'O serviço de importação está ocupado. Tenta novamente em breve.',

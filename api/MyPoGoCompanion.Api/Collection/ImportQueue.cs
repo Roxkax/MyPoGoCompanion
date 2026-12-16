@@ -84,8 +84,9 @@ internal sealed partial class ImportQueue(IServiceScopeFactory scopes, TimeProvi
         import.Status = ImportStatus.Matching;
         await db.SaveChangesAsync(cancellationToken);
 
+        var forms = await db.Forms.AsNoTracking().Include(form => form.Species).ToListAsync(cancellationToken);
         var matcher = new GenieMatcher(
-            await db.Forms.AsNoTracking().Include(form => form.Species).ToListAsync(cancellationToken),
+            forms,
             await db.Costumes.AsNoTracking().ToListAsync(cancellationToken),
             await db.Moves.AsNoTracking().ToListAsync(cancellationToken));
         var matched = new Dictionary<int, CollectionPokemon>();
@@ -114,7 +115,7 @@ internal sealed partial class ImportQueue(IServiceScopeFactory scopes, TimeProvi
             }
         }
 
-        import.Status = ImportStatus.Saving;
+        import.Status = import.ReplacesId is null ? ImportStatus.Saving : ImportStatus.Comparing;
         await db.SaveChangesAsync(cancellationToken);
 
         // Use the same account lock as the upload endpoint before publishing rows and the terminal report together.
@@ -122,6 +123,15 @@ internal sealed partial class ImportQueue(IServiceScopeFactory scopes, TimeProvi
         if (!await LockAccountAsync(db, import.UserId, cancellationToken)
             || clock.GetUtcNow() >= work.UploadedAt + Lifetime)
         {
+            return;
+        }
+
+        if (import.ReplacesId is not null)
+        {
+            var outcome = await CollectionReplacement.ProcessAsync(db, import, work, matched.Values, unrecognised, forms, cancellationToken);
+            Complete(import, outcome.Status, outcome.Error);
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
             return;
         }
 

@@ -362,6 +362,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/collection/imports/replacement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validates a complete Poke Genie export and previews changes without writing to the collection. */
+        post: operations["PreviewCollectionReplacement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/collection/imports/{id}/replace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirms a replacement preview with the same export. */
+        post: operations["ConfirmCollectionReplacement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/collection/imports/{id}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reads the confirmed changes for an import owned by the signed-in account. */
+        get: operations["GetCollectionChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/collection/imports/latest": {
         parameters: {
             query?: never;
@@ -701,6 +752,8 @@ export interface components {
          */
         AppearanceKind: "Raid" | "MaxBattle" | "Egg" | "Research" | "Event";
         /** @enum {string} */
+        ChangeKind: "New" | "Gone" | "Changed";
+        /** @enum {string} */
         ClientErrorKind: "Screen" | "Script";
         /**
          * @description An error in the web app, reported so it can be found in Application Insights.
@@ -725,6 +778,74 @@ export interface components {
             path: null | string;
             /** @description The web app's build (commit). */
             appVersion: null | string;
+        };
+        /**
+         * @example {
+         *       "formId": "gible",
+         *       "nameEn": "Gible",
+         *       "namePt": "Gible",
+         *       "speciesEn": "Gible",
+         *       "speciesPt": "Gible",
+         *       "cp": 540,
+         *       "level": 20,
+         *       "ivs": [
+         *         12,
+         *         13,
+         *         14
+         *       ],
+         *       "fastMoveId": "MUD_SHOT",
+         *       "chargedMoves": [
+         *         "DIG"
+         *       ]
+         *     }
+         */
+        CollectionChangeCopy: {
+            formId: string;
+            nameEn: string;
+            namePt: null | string;
+            speciesEn: string;
+            speciesPt: null | string;
+            /** Format: int32 */
+            cp: number;
+            /** Format: double */
+            level: number;
+            ivs: null | number[];
+            fastMoveId: null | string;
+            chargedMoves: string[];
+        };
+        /**
+         * @example {
+         *       "id": "0f8c2d1e-5b7a-4c39-9e61-2a4d8b3f7c10",
+         *       "kind": "New",
+         *       "what": [],
+         *       "before": null,
+         *       "after": {
+         *         "formId": "gible",
+         *         "nameEn": "Gible",
+         *         "namePt": "Gible",
+         *         "speciesEn": "Gible",
+         *         "speciesPt": "Gible",
+         *         "cp": 540,
+         *         "level": 20,
+         *         "ivs": [
+         *           12,
+         *           13,
+         *           14
+         *         ],
+         *         "fastMoveId": "MUD_SHOT",
+         *         "chargedMoves": [
+         *           "DIG"
+         *         ]
+         *       }
+         *     }
+         */
+        CollectionChangeResponse: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["ChangeKind"];
+            what: string[];
+            before: null | components["schemas"]["CollectionChangeCopy"];
+            after: null | components["schemas"]["CollectionChangeCopy"];
         };
         /**
          * @description When one kind of data was last updated, and whether the app should warn that it is out of date.
@@ -1153,7 +1274,11 @@ export interface components {
          *           "reason": "UnknownForm"
          *         }
          *       ],
-         *       "retryOfId": null
+         *       "retryOfId": null,
+         *       "replacesId": null,
+         *       "newCount": 0,
+         *       "goneCount": 0,
+         *       "changedCount": 0
          *     }
          */
         ImportReportResponse: {
@@ -1172,6 +1297,23 @@ export interface components {
             unrecognisedRows: components["schemas"]["ImportRowResponse"][];
             /** Format: uuid */
             retryOfId?: null | string;
+            /** Format: uuid */
+            replacesId?: null | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            newCount: number;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            goneCount: number;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            changedCount: number;
         };
         /**
          * @example {
@@ -1192,7 +1334,7 @@ export interface components {
             reason: string;
         };
         /** @enum {string} */
-        ImportStatus: "Queued" | "Reading" | "Matching" | "Comparing" | "Saving" | "Done" | "Failed";
+        ImportStatus: "Queued" | "Reading" | "Matching" | "Comparing" | "Saving" | "Done" | "Failed" | "ReadyToReplace";
         /** @enum {string} */
         KeeperFilterKind: "GreatLeague" | "UltraLeague" | "Raid" | "MaxBattle" | "Mega";
         /**
@@ -4389,6 +4531,298 @@ export interface operations {
                      *       "title": "Service Unavailable",
                      *       "status": 503,
                      *       "detail": "Sign-in isn't set up on this server yet."
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    PreviewCollectionReplacement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/csv": string;
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportReportResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+                     *       "title": "Bad Request",
+                     *       "status": 400,
+                     *       "detail": "What was wrong with the request, written for people."
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://tools.ietf.org/html/rfc9110#section-15.5.2",
+                     *       "title": "Unauthorized",
+                     *       "status": 401
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+                     *       "title": "Conflict",
+                     *       "status": 409,
+                     *       "detail": "A daily import is already running (started 2 minutes ago)."
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://tools.ietf.org/html/rfc9110#section-15.6.4",
+                     *       "title": "Service Unavailable",
+                     *       "status": 503,
+                     *       "detail": "Sign-in isn't set up on this server yet."
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ConfirmCollectionReplacement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/csv": string;
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportReportResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+                     *       "title": "Bad Request",
+                     *       "status": 400,
+                     *       "detail": "What was wrong with the request, written for people."
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://tools.ietf.org/html/rfc9110#section-15.5.2",
+                     *       "title": "Unauthorized",
+                     *       "status": 401
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+                     *       "title": "Conflict",
+                     *       "status": 409,
+                     *       "detail": "A daily import is already running (started 2 minutes ago)."
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://tools.ietf.org/html/rfc9110#section-15.6.4",
+                     *       "title": "Service Unavailable",
+                     *       "status": 503,
+                     *       "detail": "Sign-in isn't set up on this server yet."
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetCollectionChanges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionChangeResponse"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://tools.ietf.org/html/rfc9110#section-15.5.2",
+                     *       "title": "Unauthorized",
+                     *       "status": 401
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+                     *       "title": "Not Found",
+                     *       "status": 404
                      *     }
                      */
                     "application/problem+json": components["schemas"]["ProblemDetails"];
