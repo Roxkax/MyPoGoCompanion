@@ -180,6 +180,9 @@ public sealed partial class OpenApiTests(PostgresFixture postgres)
         var report = await latest.Content.ReadFromJsonAsync<ImportReportResponse>(_json, Ct);
         Assert.Equal($"{imports}/{report!.Id}", importPath);
 
+        await Call(client, HttpMethod.Get, "/collection", token: owner.AccessToken);
+        await Call(client, HttpMethod.Get, $"/collection/{Guid.NewGuid()}", token: owner.AccessToken);
+
         // Saved filters
         const string savedFilters = "/saved-filters";
         var saveRequest = new SaveFilterRequest("My Gible search", "+gible&!shiny");

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using MyPoGoCompanion.Data.GameData;
 using MyPoGoCompanion.Data.Users;
 
@@ -7,12 +8,13 @@ namespace MyPoGoCompanion.Api.Collection;
 public sealed record CollectionCopySnapshot(
     string FormId, string? CostumeSprite, Alignment Alignment, string? Nickname, int Cp, int AttackIv, int DefenseIv,
     int StaminaIv, decimal Level, string? FastMoveId, string? ChargedMove1Id, string? ChargedMove2Id,
-    bool IsShiny, bool IsLucky, bool IsFavourite, string? Gender, DateOnly? CaughtOn)
+    bool IsShiny, bool IsLucky, bool IsFavourite, string? Gender, DateOnly? CaughtOn,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool MegaReady = false)
 {
     internal static CollectionCopySnapshot From(CollectionPokemon copy) =>
         new(copy.FormId, copy.CostumeSprite, copy.Alignment, copy.Nickname, copy.Cp, copy.AttackIv, copy.DefenseIv,
             copy.StaminaIv, copy.Level, copy.FastMoveId, copy.ChargedMove1Id, copy.ChargedMove2Id,
-            copy.IsShiny, copy.IsLucky, copy.IsFavourite, copy.Gender, copy.CaughtOn);
+            copy.IsShiny, copy.IsLucky, copy.IsFavourite, copy.Gender, copy.CaughtOn, copy.MegaReady);
 }
 
 internal sealed record CopyComparison(CollectionPokemon? Before, CollectionPokemon? After, string[] What)

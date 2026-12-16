@@ -1827,6 +1827,10 @@ namespace MyPoGoCompanion.Data.Migrations
                         .HasColumnType("numeric(3,1)")
                         .HasColumnName("level");
 
+                    b.Property<bool>("MegaReady")
+                        .HasColumnType("boolean")
+                        .HasColumnName("mega_ready");
+
                     b.Property<string>("Nickname")
                         .HasColumnType("text")
                         .HasColumnName("nickname");

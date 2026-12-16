@@ -447,6 +447,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/collection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the signed-in account's saved Pokémon with search, filters and ratings. */
+        get: operations["ListCollection"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/collection/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reads one saved Pokémon belonging to the signed-in account. */
+        get: operations["GetCollectionCopy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/users": {
         parameters: {
             query?: never;
@@ -746,6 +780,8 @@ export interface components {
             standardRequestsPaused: boolean;
             providerConfigured: boolean;
         };
+        /** @enum {string} */
+        Alignment: "Normal" | "Shadow" | "Purified";
         /**
          * @description Where an appearance is.
          * @enum {string}
@@ -846,6 +882,190 @@ export interface components {
             what: string[];
             before: null | components["schemas"]["CollectionChangeCopy"];
             after: null | components["schemas"]["CollectionChangeCopy"];
+        };
+        /**
+         * @example {
+         *       "id": "0f8c2d1e-5b7a-4c39-9e61-2a4d8b3f7c10",
+         *       "dex": 443,
+         *       "formId": "gible",
+         *       "nameEn": "Gible",
+         *       "namePt": "Gible",
+         *       "nickname": null,
+         *       "sprite": "pm443",
+         *       "spriteShiny": "pm443.s",
+         *       "cp": 540,
+         *       "level": 20,
+         *       "attackIv": 0,
+         *       "defenseIv": 15,
+         *       "staminaIv": 15,
+         *       "alignment": "Normal",
+         *       "isShiny": false,
+         *       "isLucky": false,
+         *       "megaReady": false,
+         *       "caughtOn": "2026-10-24",
+         *       "moves": [
+         *         {
+         *           "nameEn": "Mud Shot",
+         *           "namePt": null
+         *         }
+         *       ],
+         *       "leagues": [
+         *         {
+         *           "league": "Great",
+         *           "rank": 4,
+         *           "level": 14.5,
+         *           "cp": 1497,
+         *           "formEn": "Garchomp",
+         *           "formPt": "Garchomp"
+         *         }
+         *       ],
+         *       "raid": {
+         *         "type": "ground",
+         *         "percent": 59.3,
+         *         "megaEn": null,
+         *         "megaPt": null
+         *       }
+         *     }
+         */
+        CollectionCopy: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            dex: number;
+            formId: string;
+            nameEn: string;
+            namePt: null | string;
+            nickname: null | string;
+            sprite: null | string;
+            spriteShiny: null | string;
+            /** Format: int32 */
+            cp: number;
+            /** Format: double */
+            level: number;
+            /** Format: int32 */
+            attackIv: number;
+            /** Format: int32 */
+            defenseIv: number;
+            /** Format: int32 */
+            staminaIv: number;
+            alignment: components["schemas"]["Alignment"];
+            isShiny: boolean;
+            isLucky: boolean;
+            megaReady: boolean;
+            /** Format: date */
+            caughtOn: null | string;
+            moves: components["schemas"]["CollectionMove"][];
+            leagues: components["schemas"]["CollectionLeagueRating"][];
+            raid: null | components["schemas"]["CollectionRaidRating"];
+        };
+        /**
+         * @example {
+         *       "league": "Great",
+         *       "rank": 4,
+         *       "level": 14.5,
+         *       "cp": 1497,
+         *       "formEn": "Garchomp",
+         *       "formPt": "Garchomp"
+         *     }
+         */
+        CollectionLeagueRating: {
+            league: components["schemas"]["League"];
+            /** Format: int32 */
+            rank: number;
+            /** Format: double */
+            level: number;
+            /** Format: int32 */
+            cp: number;
+            formEn: string;
+            formPt: null | string;
+        };
+        /**
+         * @example {
+         *       "total": 1,
+         *       "matches": 1,
+         *       "page": 1,
+         *       "pageSize": 50,
+         *       "copies": [
+         *         {
+         *           "id": "0f8c2d1e-5b7a-4c39-9e61-2a4d8b3f7c10",
+         *           "dex": 443,
+         *           "formId": "gible",
+         *           "nameEn": "Gible",
+         *           "namePt": "Gible",
+         *           "nickname": null,
+         *           "sprite": "pm443",
+         *           "spriteShiny": "pm443.s",
+         *           "cp": 540,
+         *           "level": 20,
+         *           "attackIv": 0,
+         *           "defenseIv": 15,
+         *           "staminaIv": 15,
+         *           "alignment": "Normal",
+         *           "isShiny": false,
+         *           "isLucky": false,
+         *           "megaReady": false,
+         *           "caughtOn": "2026-10-24",
+         *           "moves": [
+         *             {
+         *               "nameEn": "Mud Shot",
+         *               "namePt": null
+         *             }
+         *           ],
+         *           "leagues": [
+         *             {
+         *               "league": "Great",
+         *               "rank": 4,
+         *               "level": 14.5,
+         *               "cp": 1497,
+         *               "formEn": "Garchomp",
+         *               "formPt": "Garchomp"
+         *             }
+         *           ],
+         *           "raid": {
+         *             "type": "ground",
+         *             "percent": 59.3,
+         *             "megaEn": null,
+         *             "megaPt": null
+         *           }
+         *         }
+         *       ]
+         *     }
+         */
+        CollectionListResponse: {
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            matches: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            copies: components["schemas"]["CollectionCopy"][];
+        };
+        /**
+         * @example {
+         *       "nameEn": "Mud Shot",
+         *       "namePt": null
+         *     }
+         */
+        CollectionMove: {
+            nameEn: string;
+            namePt: null | string;
+        };
+        /**
+         * @example {
+         *       "type": "ground",
+         *       "percent": 59.3,
+         *       "megaEn": null,
+         *       "megaPt": null
+         *     }
+         */
+        CollectionRaidRating: {
+            type: string;
+            /** Format: double */
+            percent: number;
+            megaEn: null | string;
+            megaPt: null | string;
         };
         /**
          * @description When one kind of data was last updated, and whether the app should warn that it is out of date.
@@ -4900,6 +5120,120 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportReportResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://tools.ietf.org/html/rfc9110#section-15.5.2",
+                     *       "title": "Unauthorized",
+                     *       "status": 401
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+                     *       "title": "Not Found",
+                     *       "status": 404
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListCollection: {
+        parameters: {
+            query?: {
+                q?: string;
+                sort?: string;
+                shiny?: boolean;
+                lucky?: boolean;
+                shadow?: boolean;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionListResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+                     *       "title": "Bad Request",
+                     *       "status": 400,
+                     *       "detail": "What was wrong with the request, written for people."
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "https://tools.ietf.org/html/rfc9110#section-15.5.2",
+                     *       "title": "Unauthorized",
+                     *       "status": 401
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetCollectionCopy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionCopy"];
                 };
             };
             /** @description Unauthorized */

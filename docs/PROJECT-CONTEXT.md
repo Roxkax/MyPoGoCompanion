@@ -117,7 +117,8 @@ Board: https://github.com/users/Roxkax/projects/2 (kept in sync by the `Project 
 | Feature | Status | PRs | Notes |
 |---|---|---|---|
 | E07-F01 Poke Genie import | Merged | #994 | Merged at `83bc2aa`. Diogo confirmed the shared QA recovery flow for partial imports. Synthetic CSVs, API tests and local Chromium covered first import and recovery. #320–#329 remain open after the merge. Approved anonymised exports (#325), broader compatibility evidence and issue-specific sign-off on #326–#329 still need tracking. |
-| E07-F02 Re-upload and what changed | In review | #995 | Collection can preview and explicitly confirm a full Poke Genie replacement. Partial or expired previews preserve the saved collection. The diff keeps exact copies and only identifies an evolution or power-up for unambiguous matches. Import reports and changes remain available. Owner review is pending. |
+| E07-F02 Re-upload and what changed | Merged | #995 | Collection can preview and explicitly confirm a full Poke Genie replacement. Partial or expired previews preserve the saved collection. The diff keeps exact copies and only identifies an evolution or power-up for unambiguous matches. Import reports and changes remain available. Merged at `4500a80` after independent review. Optional owner QA testing is unverified. |
+| E07-F03 Collection list | Implementation candidate | — | #338–#346. Collection shows saved copies on phone and desktop with search, sort, quick filters, final-evolution PvP ranks, and raid percentages. Independent review and optional owner testing are pending. |
 
 ### Other work done
 

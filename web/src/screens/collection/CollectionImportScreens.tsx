@@ -5,6 +5,8 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ApiError } from '../../api/client'
 import { useAuth } from '../../auth/authContext'
 import { Card } from '../../ui/Card'
+import { useFormats } from '../../i18n/languageContext'
+import { CollectionList } from './CollectionList'
 import {
   importing,
   importKey,
@@ -19,50 +21,61 @@ import './collection-import.css'
 export function CollectionHome() {
   const { t } = useTranslation()
   const { data, isPending, isError, refetch } = useImportReport()
+  const formats = useFormats()
   return (
-    <Card className="collection-import" as="section" aria-label={t('titles.collection')}>
-      {isPending ? (
-        <p role="status">{t('collectionImport.loading')}</p>
-      ) : isError ? (
-        <>
-          <p role="alert">{t('collectionImport.loadError')}</p>
-          <button
-            className="button collection-secondary"
-            type="button"
-            onClick={() => void refetch()}
-          >
-            {t('collectionImport.retry')}
-          </button>
-        </>
-      ) : data ? (
-        <>
-          <p>
-            {data.status === 'ReadyToReplace'
-              ? t('collectionImport.replacementReady')
-              : importing(data)
-                ? t('collectionImport.running')
-                : data.status === 'Done'
-                  ? t('collectionImport.imported', { count: data.importedCount })
-                  : t('collectionImport.failed')}
-          </p>
-          <Link className="button" to={reportPath(data.id)}>
-            {importing(data) ? t('collectionImport.viewProgress') : t('titles.importReport')}
-          </Link>
-          {!importing(data) && (data.status === 'Done' || data.replacesId) ? (
-            <Link className="button collection-secondary" to="/collection/upload?replace=1">
-              {t('collectionImport.uploadNew')}
+    <>
+      <Card className="collection-import" as="section" aria-label={t('titles.collection')}>
+        {isPending ? (
+          <p role="status">{t('collectionImport.loading')}</p>
+        ) : isError ? (
+          <>
+            <p role="alert">{t('collectionImport.loadError')}</p>
+            <button
+              className="button collection-secondary"
+              type="button"
+              onClick={() => void refetch()}
+            >
+              {t('collectionImport.retry')}
+            </button>
+          </>
+        ) : data ? (
+          <>
+            <p>
+              {data.status === 'ReadyToReplace'
+                ? t('collectionImport.replacementReady')
+                : importing(data)
+                  ? t('collectionImport.running')
+                  : data.status === 'Done'
+                    ? t('collectionImport.imported', { count: data.importedCount })
+                    : t('collectionImport.failed')}
+            </p>
+            {data.status === 'Done' && (
+              <p>
+                {t('collectionList.lastUpload', {
+                  time: formats.dayTime(new Date(data.uploadedAt)),
+                })}
+              </p>
+            )}
+            <Link className="button" to={reportPath(data.id)}>
+              {importing(data) ? t('collectionImport.viewProgress') : t('titles.importReport')}
             </Link>
-          ) : null}
-        </>
-      ) : (
-        <>
-          <p>{t('collectionImport.intro')}</p>
-          <Link className="button" to="/collection/upload">
-            {t('collectionImport.upload')}
-          </Link>
-        </>
-      )}
-    </Card>
+            {!importing(data) && (data.status === 'Done' || data.replacesId) ? (
+              <Link className="button collection-secondary" to="/collection/upload?replace=1">
+                {t('collectionImport.uploadNew')}
+              </Link>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <p>{t('collectionImport.intro')}</p>
+            <Link className="button" to="/collection/upload">
+              {t('collectionImport.upload')}
+            </Link>
+          </>
+        )}
+      </Card>
+      {data && (data.status === 'Done' || data.replacesId || data.retryOfId) && <CollectionList />}
+    </>
   )
 }
 

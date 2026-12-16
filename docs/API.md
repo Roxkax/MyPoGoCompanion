@@ -68,6 +68,14 @@ From **Collection → Upload new export**, choose the new Poke Genie CSV and pre
 
 The diff pairs identical copies one for one, including duplicates. A unique combination of family, IVs and catch date can match a changed copy of the same form or a reachable forward evolution. Ambiguous copies appear as additions and removals. **All changes** shows the saved result, with links back to the earlier import reports.
 
+## Reading the collection
+
+`GET /collection` lists up to 50 copies per page for the signed-in account. The response includes total and matched counts. Use `q` for species, form, nickname or Pokédex number, `page` for the one-based page, and `sort` for `caught`, `cp`, `ivs`, `level` or `rank`. `shiny=true`, `lucky=true` and `shadow=true` can be combined. `GET /collection/{id}` returns one copy for the owner. These responses use `Cache-Control: no-store`.
+
+PvP shows final-evolution spreads whose stat product reaches 98% of the best for the form. For branching evolutions, it chooses the strongest share for each league. Rank sorting uses the best visible rank across the three leagues. Raid percentage uses the copy's level, IVs, and same-type fast and charged moves against the tier list's level-40 perfect-IV benchmark. A positive optional `Mega Level` (1–3) in the CSV enables an estimate for an eligible Mega or Primal. Older exports and copies with no readiness information are scored in their saved form. An unavailable calculation has no rating.
+
+To test locally, sign into a disposable development account and import [the synthetic Collection fixture](../tests/fixtures/poke-genie/v1/collection-list.csv). Return to **Collection**, check that both Gible copies appear, search for **Sandstorm**, sort by **Best league rank**, and combine **Shiny** and **Lucky**. Clear those filters and try **Shadow**. Open Garchomp to view the saved copy's IVs, league target and moves. **Import report** and **Upload new export** remain available.
+
 ## Changing the API
 
 1. Change the endpoint. Describe it as you go: `.WithName("OperationId")` (the operation's name in the document, the docs page and the future mobile clients), `.WithSummary(...)`, `.ProducesProblem(status)` for every error it can answer, XML comments (`<summary>`, `<param>`) on request and response records (they become field descriptions).

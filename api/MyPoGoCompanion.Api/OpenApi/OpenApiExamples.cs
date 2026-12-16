@@ -108,6 +108,13 @@ internal static class OpenApiExamples
     private static readonly LiveResearchTask _eventResearch = new(Guid.Parse("39298b53-4d15-43b7-89bb-3d35dc20c7e1"),
         "Catch 15 Gible", "Apanha 15 Gible", _liveCommunityDay, [_liveReward]);
 
+    private static readonly CollectionLeagueRating _collectionRank = new(League.Great, 4, 14.5m, 1497, "Garchomp", "Garchomp");
+    private static readonly CollectionRaidRating _collectionRaid = new("ground", 59.3, null, null);
+    private static readonly CollectionMove _collectionMove = new("Mud Shot", null);
+    private static readonly CollectionCopy _collectionCopy = new(_ashId, 443, "gible", "Gible", "Gible", null,
+        "pm443", "pm443.s", 540, 20, 0, 15, 15, Alignment.Normal, false, false, false,
+        new DateOnly(2026, 10, 24), [_collectionMove], [_collectionRank], _collectionRaid);
+
     private static readonly Dictionary<Type, object> _examples = new()
     {
         [typeof(HealthResponse)] = new HealthResponse(
@@ -120,6 +127,11 @@ internal static class OpenApiExamples
             "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwZjhjMmQxZSJ9.c2lnbmF0dXJl", _now.AddMinutes(15),
             "Hq3vN8xW2bL5mK9tR4yC7fJ1dS6gZ0aE8uP3iO5nT2w", _ash),
         [typeof(MeResponse)] = _ash,
+        [typeof(CollectionLeagueRating)] = _collectionRank,
+        [typeof(CollectionRaidRating)] = _collectionRaid,
+        [typeof(CollectionMove)] = _collectionMove,
+        [typeof(CollectionCopy)] = _collectionCopy,
+        [typeof(CollectionListResponse)] = new CollectionListResponse(1, 1, 1, CollectionListEndpoints.PageSize, [_collectionCopy]),
         [typeof(CollectionChangeCopy)] = new CollectionChangeCopy("gible", "Gible", "Gible", "Gible", "Gible",
             540, 20, [12, 13, 14], "MUD_SHOT", ["DIG"]),
         [typeof(CollectionChangeResponse)] = new CollectionChangeResponse(_ashId, ChangeKind.New, [], null,

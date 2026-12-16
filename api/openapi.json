@@ -1599,6 +1599,175 @@
         ]
       }
     },
+    "/collection": {
+      "get": {
+        "tags": [
+          "Collection"
+        ],
+        "summary": "Lists the signed-in account's saved Pokémon with search, filters and ratings.",
+        "operationId": "ListCollection",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "shiny",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "lucky",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "shadow",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+                  "title": "Bad Request",
+                  "status": 400,
+                  "detail": "What was wrong with the request, written for people."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.2",
+                  "title": "Unauthorized",
+                  "status": 401
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/collection/{id}": {
+      "get": {
+        "tags": [
+          "Collection"
+        ],
+        "summary": "Reads one saved Pokémon belonging to the signed-in account.",
+        "operationId": "GetCollectionCopy",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionCopy"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.2",
+                  "title": "Unauthorized",
+                  "status": 401
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "example": {
+                  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+                  "title": "Not Found",
+                  "status": 404
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/admin/users": {
       "get": {
         "tags": [
@@ -2704,6 +2873,14 @@
           }
         }
       },
+      "Alignment": {
+        "enum": [
+          "Normal",
+          "Shadow",
+          "Purified"
+        ],
+        "type": "string"
+      },
       "AppearanceKind": {
         "enum": [
           "Raid",
@@ -2955,6 +3132,372 @@
               {
                 "$ref": "#/components/schemas/CollectionChangeCopy"
               }
+            ]
+          }
+        }
+      },
+      "CollectionCopy": {
+        "examples": [
+          {
+            "id": "0f8c2d1e-5b7a-4c39-9e61-2a4d8b3f7c10",
+            "dex": 443,
+            "formId": "gible",
+            "nameEn": "Gible",
+            "namePt": "Gible",
+            "nickname": null,
+            "sprite": "pm443",
+            "spriteShiny": "pm443.s",
+            "cp": 540,
+            "level": 20,
+            "attackIv": 0,
+            "defenseIv": 15,
+            "staminaIv": 15,
+            "alignment": "Normal",
+            "isShiny": false,
+            "isLucky": false,
+            "megaReady": false,
+            "caughtOn": "2026-10-24",
+            "moves": [
+              {
+                "nameEn": "Mud Shot",
+                "namePt": null
+              }
+            ],
+            "leagues": [
+              {
+                "league": "Great",
+                "rank": 4,
+                "level": 14.5,
+                "cp": 1497,
+                "formEn": "Garchomp",
+                "formPt": "Garchomp"
+              }
+            ],
+            "raid": {
+              "type": "ground",
+              "percent": 59.3,
+              "megaEn": null,
+              "megaPt": null
+            }
+          }
+        ],
+        "required": [
+          "id",
+          "dex",
+          "formId",
+          "nameEn",
+          "namePt",
+          "nickname",
+          "sprite",
+          "spriteShiny",
+          "cp",
+          "level",
+          "attackIv",
+          "defenseIv",
+          "staminaIv",
+          "alignment",
+          "isShiny",
+          "isLucky",
+          "megaReady",
+          "caughtOn",
+          "moves",
+          "leagues",
+          "raid"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dex": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "formId": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "namePt": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nickname": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sprite": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "spriteShiny": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cp": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "level": {
+            "type": "number",
+            "format": "double"
+          },
+          "attackIv": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "defenseIv": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "staminaIv": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "alignment": {
+            "$ref": "#/components/schemas/Alignment"
+          },
+          "isShiny": {
+            "type": "boolean"
+          },
+          "isLucky": {
+            "type": "boolean"
+          },
+          "megaReady": {
+            "type": "boolean"
+          },
+          "caughtOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "moves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CollectionMove"
+            }
+          },
+          "leagues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CollectionLeagueRating"
+            }
+          },
+          "raid": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CollectionRaidRating"
+              }
+            ]
+          }
+        }
+      },
+      "CollectionLeagueRating": {
+        "examples": [
+          {
+            "league": "Great",
+            "rank": 4,
+            "level": 14.5,
+            "cp": 1497,
+            "formEn": "Garchomp",
+            "formPt": "Garchomp"
+          }
+        ],
+        "required": [
+          "league",
+          "rank",
+          "level",
+          "cp",
+          "formEn",
+          "formPt"
+        ],
+        "type": "object",
+        "properties": {
+          "league": {
+            "$ref": "#/components/schemas/League"
+          },
+          "rank": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "level": {
+            "type": "number",
+            "format": "double"
+          },
+          "cp": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "formEn": {
+            "type": "string"
+          },
+          "formPt": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CollectionListResponse": {
+        "examples": [
+          {
+            "total": 1,
+            "matches": 1,
+            "page": 1,
+            "pageSize": 50,
+            "copies": [
+              {
+                "id": "0f8c2d1e-5b7a-4c39-9e61-2a4d8b3f7c10",
+                "dex": 443,
+                "formId": "gible",
+                "nameEn": "Gible",
+                "namePt": "Gible",
+                "nickname": null,
+                "sprite": "pm443",
+                "spriteShiny": "pm443.s",
+                "cp": 540,
+                "level": 20,
+                "attackIv": 0,
+                "defenseIv": 15,
+                "staminaIv": 15,
+                "alignment": "Normal",
+                "isShiny": false,
+                "isLucky": false,
+                "megaReady": false,
+                "caughtOn": "2026-10-24",
+                "moves": [
+                  {
+                    "nameEn": "Mud Shot",
+                    "namePt": null
+                  }
+                ],
+                "leagues": [
+                  {
+                    "league": "Great",
+                    "rank": 4,
+                    "level": 14.5,
+                    "cp": 1497,
+                    "formEn": "Garchomp",
+                    "formPt": "Garchomp"
+                  }
+                ],
+                "raid": {
+                  "type": "ground",
+                  "percent": 59.3,
+                  "megaEn": null,
+                  "megaPt": null
+                }
+              }
+            ]
+          }
+        ],
+        "required": [
+          "total",
+          "matches",
+          "page",
+          "pageSize",
+          "copies"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "matches": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "copies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CollectionCopy"
+            }
+          }
+        }
+      },
+      "CollectionMove": {
+        "examples": [
+          {
+            "nameEn": "Mud Shot",
+            "namePt": null
+          }
+        ],
+        "required": [
+          "nameEn",
+          "namePt"
+        ],
+        "type": "object",
+        "properties": {
+          "nameEn": {
+            "type": "string"
+          },
+          "namePt": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CollectionRaidRating": {
+        "examples": [
+          {
+            "type": "ground",
+            "percent": 59.3,
+            "megaEn": null,
+            "megaPt": null
+          }
+        ],
+        "required": [
+          "type",
+          "percent",
+          "megaEn",
+          "megaPt"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "percent": {
+            "type": "number",
+            "format": "double"
+          },
+          "megaEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "megaPt": {
+            "type": [
+              "null",
+              "string"
             ]
           }
         }

@@ -11,6 +11,7 @@ import { Card } from '../../ui/Card'
 import { pictureSources } from '../../ui/sprites'
 import { SpriteBox } from '../../ui/SpriteBox'
 import { TypeBadge } from '../../ui/TypeBadge'
+import { CollectionCopyDetail } from '../collection/CollectionList'
 import { formName, versionLabel } from './names'
 import {
   BestIvsSection,
@@ -110,6 +111,11 @@ function PokemonPageView({ page }: { page: SectionProps['page'] }) {
   const versions = useMemo(() => versionsOf(page), [page])
   const version = pickVersion(versions, params.get('version'))
   const tab = tabOf(location.hash)
+  const copyId = params.get('copy')
+  const copy = copyId && <CollectionCopyDetail id={copyId} dex={page.dex} />
+  const back = copyId
+    ? ({ to: '/collection', label: 'collection' } as const)
+    : ({ to: '/pokedex', label: 'pokedex' } as const)
 
   if (!version) return null
   const props: SectionProps = { page, version }
@@ -160,10 +166,11 @@ function PokemonPageView({ page }: { page: SectionProps['page'] }) {
 
   if (desktop) {
     return (
-      <DetailScreen back={{ to: '/pokedex', label: 'pokedex' }} tint={types[0]}>
+      <DetailScreen back={back} tint={types[0]}>
         <div className="pk-band" style={tint}>
           {head}
         </div>
+        {copy}
         <div className="pk-columns">
           <div className="pk-column">
             <StatsSection {...props} />
@@ -218,7 +225,7 @@ function PokemonPageView({ page }: { page: SectionProps['page'] }) {
   }
 
   return (
-    <DetailScreen back={{ to: '/pokedex', label: 'pokedex' }} tint={types[0]}>
+    <DetailScreen back={back} tint={types[0]}>
       <div className="pk-band" style={tint}>
         {head}
         <nav className="pk-tabs" aria-label={t('pokemon.tabsLabel')}>
@@ -240,7 +247,10 @@ function PokemonPageView({ page }: { page: SectionProps['page'] }) {
           ))}
         </nav>
       </div>
-      <div className="stack pk-panel">{panels[tab]}</div>
+      <div className="stack pk-panel">
+        {copy}
+        {panels[tab]}
+      </div>
     </DetailScreen>
   )
 }
