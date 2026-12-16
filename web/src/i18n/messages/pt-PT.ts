@@ -84,11 +84,13 @@ export const ptPT: Messages<typeof en> = {
     best: 'Melhores contra-ataques',
     yoursTitle: 'Os teus contra-ataques',
     unavailable: 'Este chefe de raid não está disponível.',
-    pickMoves: 'Escolhe os ataques do chefe se os souberes',
+    pickMoves: 'Estima os contra-ataques por ataque do chefe',
     fast: 'Ataque rápido',
     charged: 'Ataque carregado',
-    average: 'Não sei (média)',
-    moves: 'Ataques possíveis',
+    average: 'Média das estimativas',
+    moves: 'Ataques estimados do chefe',
+    moveEstimate:
+      'As estimativas usam os ataques normais do catálogo Pokémon. A rotação de raids não confirma esses ataques.',
     noMoves: 'Os dados dos ataques não estão disponíveis.',
     warning: 'Causa muito dano a Pokémon de tipo {{types}}',
     resistedMove: 'Pokémon de tipo {{types}} resistem a este ataque',
@@ -102,7 +104,7 @@ export const ptPT: Messages<typeof en> = {
     explainFormula:
       'A pontuação é a raiz quarta do dano por segundo ao cubo multiplicado pelo dano total antes de desmaiar. O dano por segundo tem o maior peso.',
     explainAverage:
-      'Se não souberes um ataque do chefe, é usada a média dos ataques possíveis. Os melhores contra-ataques usam o nível 40 e IVs perfeitos. Os teus usam os níveis, IVs e ataques dos Pokémon guardados. Cada lista admite um Mega ou Primal.',
+      'Quando não escolhes um ataque, a classificação usa a média das estimativas para esse ataque. Os melhores contra-ataques usam o nível 40 e IVs perfeitos. Os teus usam os níveis, IVs e ataques dos Pokémon guardados. Cada lista admite um Mega ou Primal.',
     explainShare:
       'A percentagem compara cada pontuação com a mais alta da lista. O cálculo exclui o clima, a amizade e as esquivas.',
     signInCopy: 'Inicia sessão para veres os contra-ataques da tua coleção.',
@@ -117,7 +119,9 @@ export const ptPT: Messages<typeof en> = {
     catchForm: 'Encontro após o raid: {{name}}',
     cpNormal: 'PC a 100% (nível {{level}})',
     cpBoosted: 'PC a 100% com bónus (nível {{level}})',
-    floor: 'PC mínimos (10/10/10)',
+    floor: 'PC mínimos ({{iv}}/{{iv}}/{{iv}})',
+    unknownIvFloor:
+      'A verificação de IVs em raids Sombrosos está indisponível porque os IVs mínimos do encontro não foram confirmados.',
     checkCp: 'PC no ecrã de captura',
     boosted: 'Com bónus de clima',
     weather: {

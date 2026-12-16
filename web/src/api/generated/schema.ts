@@ -658,7 +658,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Fought form, raid moves, best counters and catch form for one rotation. */
+        /** Fought form, estimated boss moves, best counters and catch form for one rotation. */
         get: operations["GetRaidBossPage"];
         put?: never;
         post?: never;
@@ -3571,7 +3571,7 @@ export interface components {
          *         "endsAt": "2026-11-03T10:30:00+00:00"
          *       },
          *       "event": null,
-         *       "moves": [
+         *       "estimatedMoves": [
          *         {
          *           "id": "MUD_SHOT",
          *           "nameEn": "Mud Shot",
@@ -3645,6 +3645,7 @@ export interface components {
          *           "defense": 84,
          *           "stamina": 151
          *         },
+         *         "ivFloor": 10,
          *         "normal": {
          *           "level": 20,
          *           "multiplier": 0.5974,
@@ -3661,15 +3662,25 @@ export interface components {
          *     }
          */
         RaidBossPage: {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The selected rotation's ID.
+             */
             id: string;
+            /** @description The fought form. */
             pokemon: components["schemas"]["LivePokemon"];
+            /** @description The selected rotation's tier. */
             tier: components["schemas"]["RaidTier"];
+            /** @description Whether the boss is Shadow. */
             isShadow: boolean;
+            /** @description Whether a shiny encounter is available. */
             shinyAvailable: boolean;
+            /** @description The rotation's schedule in the player's time zone. */
             schedule: components["schemas"]["LiveSchedule"];
             event: null | components["schemas"]["LiveEventReference"];
-            moves: components["schemas"]["RaidPageMove"][];
+            /** @description Regular catalogue moves with raid stats, used to estimate the matchup. */
+            estimatedMoves: components["schemas"]["RaidPageMove"][];
+            /** @description Best counters against the estimated or selected moves. */
             counters: components["schemas"]["RaidPageCounter"][];
             catch: null | components["schemas"]["RaidCatch"];
         };
@@ -3693,6 +3704,7 @@ export interface components {
          *         "defense": 84,
          *         "stamina": 151
          *       },
+         *       "ivFloor": 10,
          *       "normal": {
          *         "level": 20,
          *         "multiplier": 0.5974,
@@ -3708,9 +3720,18 @@ export interface components {
          *     }
          */
         RaidCatch: {
+            /** @description The encounter form, which can differ from the boss fought. */
             pokemon: components["schemas"]["LivePokemon"];
+            /** @description The encounter form's base stats. */
             stats: components["schemas"]["RaidStats"];
+            /**
+             * Format: int32
+             * @description Verified minimum for each encounter IV, or null when the floor is unknown.
+             */
+            ivFloor: null | number;
+            /** @description The unboosted encounter's CP reference. */
             normal: components["schemas"]["RaidCatchLevel"];
+            /** @description The weather-boosted encounter's CP reference. */
             boosted: components["schemas"]["RaidCatchLevel"];
         };
         /**
@@ -3727,7 +3748,7 @@ export interface components {
             /** Format: double */
             multiplier: number;
             /** Format: int32 */
-            minimumCp: number;
+            minimumCp: null | number;
             /** Format: int32 */
             perfectCp: number;
         };

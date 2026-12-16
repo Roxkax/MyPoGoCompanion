@@ -46,13 +46,33 @@ export const raidBossPage: Schemas['RaidBossPage'] = {
   shinyAvailable: rotation.shinyAvailable,
   schedule: rotation.schedule,
   event: rotation.event,
-  moves: [shadowClaw, shadowBall, focusBlast],
+  estimatedMoves: [shadowClaw, shadowBall, focusBlast],
   counters: [mega, absol],
   catch: {
     pokemon: gengar,
+    ivFloor: 10,
     stats: { attack: 261, defense: 149, stamina: 155 },
     normal: { level: 20, multiplier: 0.5974, minimumCp: 1566, perfectCp: 1644 },
     boosted: { level: 25, multiplier: 0.667934, minimumCp: 1958, perfectCp: 2055 },
+  },
+}
+
+const shadow = raidRotations.now[0]!
+export const shadowRaidBossPage: Schemas['RaidBossPage'] = {
+  ...raidBossPage,
+  id: shadow.id,
+  pokemon: shadow.pokemon,
+  tier: shadow.tier,
+  isShadow: shadow.isShadow,
+  shinyAvailable: shadow.shinyAvailable,
+  event: shadow.event,
+  estimatedMoves: [absol.fast, absol.charged],
+  catch: {
+    pokemon: shadow.pokemon,
+    stats: { attack: 246, defense: 120, stamina: 163 },
+    ivFloor: null,
+    normal: { level: 20, multiplier: 0.5974, minimumCp: null, perfectCp: 1443 },
+    boosted: { level: 25, multiplier: 0.667934, minimumCp: null, perfectCp: 1805 },
   },
 }
 

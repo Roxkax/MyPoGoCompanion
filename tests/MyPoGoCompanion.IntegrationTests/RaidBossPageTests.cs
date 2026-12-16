@@ -6,6 +6,7 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using MyPoGoCompanion.Api.Auth;
 using MyPoGoCompanion.Api.Raids;
+using MyPoGoCompanion.Data.GameData;
 using MyPoGoCompanion.Data.LiveData;
 using MyPoGoCompanion.Data.Seed;
 using MyPoGoCompanion.Data.Users;
@@ -36,6 +37,8 @@ public sealed class RaidBossPageTests(PostgresFixture postgres)
                 StartsAt = DateTime.SpecifyKind(_now.UtcDateTime.AddDays(10), DateTimeKind.Unspecified),
                 TimeZone = "UTC",
             };
+            var legacy = await db.FormMoves.SingleAsync(row => row.FormId == "kyogre" && row.MoveId == "AVALANCHE", Ct);
+            legacy.Availability = MoveAvailability.Legacy;
             db.RaidBosses.Add(second);
             await db.SaveChangesAsync(Ct);
             secondId = second.Id;
@@ -53,13 +56,14 @@ public sealed class RaidBossPageTests(PostgresFixture postgres)
         Assert.Equal("gengar_mega", page.Pokemon.FormId);
         Assert.Equal("gengar", page.Catch?.Pokemon.FormId);
         Assert.NotNull(page.Catch);
+        Assert.Equal(10, page.Catch.IvFloor);
         Assert.Equal((20, 1566, 1644), (page.Catch.Normal.Level, page.Catch.Normal.MinimumCp, page.Catch.Normal.PerfectCp));
         Assert.Equal((25, 1958, 2055), (page.Catch.Boosted.Level, page.Catch.Boosted.MinimumCp, page.Catch.Boosted.PerfectCp));
         Assert.Equal(9, page.Counters.Count);
         Assert.Single(page.Counters, counter => counter.IsMega);
         Assert.Equal(1, page.Counters[0].ShareOfBest);
         Assert.All(page.Counters, row => Assert.True(row.Dps > 0 && row.Seconds > 0));
-        Assert.Contains(page.Moves, move => move.Id == "FOCUS_BLAST");
+        Assert.Contains(page.EstimatedMoves, move => move.Id == "FOCUS_BLAST");
         var picked = await GetAsync<RaidBossPage>(client, $"{Bosses}gengar_mega?rotation={firstId}&fast=SHADOW_CLAW&charged=FOCUS_BLAST");
         Assert.NotEqual(page.Counters.Select(row => (row.Pokemon.FormId, row.Score)), picked.Counters.Select(row => (row.Pokemon.FormId, row.Score)));
         Assert.Equal(page.Catch.Normal, picked.Catch?.Normal);
@@ -67,10 +71,21 @@ public sealed class RaidBossPageTests(PostgresFixture postgres)
 
         var shadow = await GetAsync<RaidBossPage>(client, Bosses + "absol_shadow");
         Assert.True(shadow.IsShadow);
-        Assert.Equal("absol", shadow.Catch?.Pokemon.FormId);
+        Assert.NotNull(shadow.Catch);
+        Assert.Equal("absol", shadow.Catch.Pokemon.FormId);
+        Assert.Null(shadow.Catch.IvFloor);
+        Assert.Null(shadow.Catch.Normal.MinimumCp);
+        Assert.Null(shadow.Catch.Boosted.MinimumCp);
+        Assert.Equal(1443, shadow.Catch.Normal.PerfectCp);
+        Assert.Equal(1805, shadow.Catch.Boosted.PerfectCp);
         Assert.Equal(RaidTier.ThreeStar, shadow.Tier);
         var kyogre = await GetAsync<RaidBossPage>(client, Bosses + "kyogre");
-        Assert.Contains(kyogre.Moves, move => move.Id == "ORIGIN_PULSE");
+        Assert.Contains(kyogre.EstimatedMoves, move => move.Id == "SURF");
+        Assert.DoesNotContain(kyogre.EstimatedMoves, move => move.Id is "ORIGIN_PULSE" or "AVALANCHE");
+        using var eliteMove = await client.GetAsync(new Uri(Bosses + "kyogre?charged=ORIGIN_PULSE", UriKind.Relative), Ct);
+        Assert.Equal(HttpStatusCode.BadRequest, eliteMove.StatusCode);
+        using var legacyMove = await client.GetAsync(new Uri(Bosses + "kyogre?charged=AVALANCHE", UriKind.Relative), Ct);
+        Assert.Equal(HttpStatusCode.BadRequest, legacyMove.StatusCode);
         using var wrongRotation = await client.GetAsync(new Uri($"{Bosses}absol_shadow?rotation={firstId}", UriKind.Relative), Ct);
         Assert.Equal(HttpStatusCode.NotFound, wrongRotation.StatusCode);
         using var invalidMove = await client.GetAsync(new Uri(Bosses + "gengar_mega?fast=FOCUS_BLAST", UriKind.Relative), Ct);

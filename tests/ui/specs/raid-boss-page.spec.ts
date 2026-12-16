@@ -3,6 +3,7 @@ import {
   ownedRaidCounters,
   pickedRaidBossPage,
   raidBossPage,
+  shadowRaidBossPage,
 } from "../../../web/src/testing/raidBossPage";
 import { raidRotations } from "../../../web/src/testing/raidRotations";
 
@@ -31,6 +32,14 @@ test("opens the raid boss from Battle and uses its moves, counters and catch for
   await expect(best.getByRole("listitem").first()).toContainText(
     "Lick (Elite TM)",
   );
+  await expect(
+    page.getByRole("group", { name: "Estimate counters by boss move" }),
+  ).toContainText("The raid rotation does not confirm its moves.");
+  await expect(
+    page
+      .getByRole("combobox", { name: "Fast move" })
+      .getByRole("option", { name: "Lick" }),
+  ).toHaveCount(0);
   await page
     .getByRole("combobox", { name: "Fast move" })
     .selectOption("SHADOW_CLAW");
@@ -48,6 +57,9 @@ test("opens the raid boss from Battle and uses its moves, counters and catch for
     await sections.getByRole("link", { name: "Boss" }).click();
   }
   const boss = page.getByRole("region", { name: "Boss", exact: true });
+  await expect(
+    boss.getByRole("heading", { name: "Estimated boss moves" }),
+  ).toBeVisible();
   await expect(boss.getByText("Hits Dark counters hard")).toBeVisible();
   if (isMobile) {
     await page.getByRole("link", { name: "Catch", exact: true }).click();
@@ -118,4 +130,28 @@ test("shows the signed-in saved copy from the Raid boss page", async ({
   await expect(own.getByText("Test copy")).toBeVisible();
   await expect(own.getByText("L31.5 · 12/13/15 · 2,114 CP")).toBeVisible();
   await expect(own.getByText("Snarl + Dark Pulse")).toBeVisible();
+});
+
+test("keeps Shadow perfect CPs without offering an unverified IV check", async ({
+  page,
+  isMobile,
+}) => {
+  await page.route(/\/raids\?timeZone=/, (route) =>
+    route.fulfill({ json: raidRotations }),
+  );
+  await page.route(/\/raids\/bosses\/absol_shadow\?/, (route) =>
+    route.fulfill({ json: shadowRaidBossPage }),
+  );
+  await page.goto("/battle/raids");
+  await page.getByRole("link", { name: "Shadow Absol", exact: true }).click();
+  if (isMobile)
+    await page.getByRole("link", { name: "Catch", exact: true }).click();
+  const caught = page.getByRole("region", { name: "Catch", exact: true });
+  await expect(
+    caught.getByText(/encounter IV floor is unverified/),
+  ).toBeVisible();
+  await expect(caught.getByText("1,443")).toBeVisible();
+  await expect(caught.getByText("1,805")).toBeVisible();
+  await expect(caught.getByText(/lowest CP/i)).toHaveCount(0);
+  await expect(caught.getByRole("textbox")).toHaveCount(0);
 });

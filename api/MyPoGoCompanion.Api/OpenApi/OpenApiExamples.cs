@@ -100,7 +100,7 @@ internal static class OpenApiExamples
         MoveAvailability.Normal, MoveAvailability.EliteTm, 17.2, 38, 42.7, 1);
     private static readonly RaidStats _raidCatchStats = new(124, 84, 151);
     private static readonly RaidCatchLevel _raidNormal = new(20, 0.5974, 588, 635);
-    private static readonly RaidCatch _raidCatch = new(_liveGible, _raidCatchStats, _raidNormal, new RaidCatchLevel(25, 0.667934, 735, 794));
+    private static readonly RaidCatch _raidCatch = new(_liveGible, _raidCatchStats, 10, _raidNormal, new RaidCatchLevel(25, 0.667934, 735, 794));
     private static readonly RaidOwnedCopy _ownedCounter = new(_ashId, 2680, 31.5m, new RaidStats(12, 13, 14), null,
         null, false, _bossCounter with { Score = 35.2, Dps = 14.8, Seconds = 32 });
     private static readonly LiveMaxBoss _liveMax = new(Guid.Parse("f714508c-cc07-43ee-a827-5677e30f7e2f"),

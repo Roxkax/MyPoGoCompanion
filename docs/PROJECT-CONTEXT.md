@@ -126,7 +126,7 @@ Board: https://github.com/users/Roxkax/projects/2 (kept in sync by the `Project 
 
 | Feature | Status | PRs | Notes |
 |---|---|---|---|
-| E08-F02 Raid boss page | Candidate for independent review | — | #360–#370. Battle → Raids opens the exact rotation with boss type matchups and move warnings, re-rankable counters, owned copy scoring with one Mega slot, and encounter-form CP and raid IV checks. Verified the Battle entry point with local synthetic data. Optional owner feedback (#371) remains open. |
+| E08-F02 Raid boss page | Candidate for independent review | — | #360–#370. Battle → Raids opens the exact rotation with boss type matchups and move warnings, re-rankable counters, owned copy scoring with one Mega slot, and encounter-form CP and raid IV checks. Verified the Battle entry point with local synthetic data. The review follow-up labels boss moves as estimates based on regular moves and hides Shadow IV checks until the encounter floor is verified. Optional owner feedback (#371) remains open. |
 
 ### Other work done
 

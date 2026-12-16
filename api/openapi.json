@@ -2359,7 +2359,7 @@
         "tags": [
           "Raids"
         ],
-        "summary": "Fought form, raid moves, best counters and catch form for one rotation.",
+        "summary": "Fought form, estimated boss moves, best counters and catch form for one rotation.",
         "operationId": "GetRaidBossPage",
         "parameters": [
           {
@@ -7922,7 +7922,7 @@
               "endsAt": "2026-11-03T10:30:00+00:00"
             },
             "event": null,
-            "moves": [
+            "estimatedMoves": [
               {
                 "id": "MUD_SHOT",
                 "nameEn": "Mud Shot",
@@ -7996,6 +7996,7 @@
                 "defense": 84,
                 "stamina": 151
               },
+              "ivFloor": 10,
               "normal": {
                 "level": 20,
                 "multiplier": 0.5974,
@@ -8019,7 +8020,7 @@
           "shinyAvailable",
           "schedule",
           "event",
-          "moves",
+          "estimatedMoves",
           "counters",
           "catch"
         ],
@@ -8027,21 +8028,27 @@
         "properties": {
           "id": {
             "type": "string",
+            "description": "The selected rotation's ID.",
             "format": "uuid"
           },
           "pokemon": {
+            "description": "The fought form.",
             "$ref": "#/components/schemas/LivePokemon"
           },
           "tier": {
+            "description": "The selected rotation's tier.",
             "$ref": "#/components/schemas/RaidTier"
           },
           "isShadow": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether the boss is Shadow."
           },
           "shinyAvailable": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether a shiny encounter is available."
           },
           "schedule": {
+            "description": "The rotation's schedule in the player's time zone.",
             "$ref": "#/components/schemas/LiveSchedule"
           },
           "event": {
@@ -8050,21 +8057,24 @@
                 "type": "null"
               },
               {
+                "description": "The rotation's associated event, if available.",
                 "$ref": "#/components/schemas/LiveEventReference"
               }
             ]
           },
-          "moves": {
+          "estimatedMoves": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RaidPageMove"
-            }
+            },
+            "description": "Regular catalogue moves with raid stats, used to estimate the matchup."
           },
           "counters": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RaidPageCounter"
-            }
+            },
+            "description": "Best counters against the estimated or selected moves."
           },
           "catch": {
             "oneOf": [
@@ -8072,6 +8082,7 @@
                 "type": "null"
               },
               {
+                "description": "Encounter form and CP information, when available.",
                 "$ref": "#/components/schemas/RaidCatch"
               }
             ]
@@ -8099,6 +8110,7 @@
               "defense": 84,
               "stamina": 151
             },
+            "ivFloor": 10,
             "normal": {
               "level": 20,
               "multiplier": 0.5974,
@@ -8116,21 +8128,34 @@
         "required": [
           "pokemon",
           "stats",
+          "ivFloor",
           "normal",
           "boosted"
         ],
         "type": "object",
         "properties": {
           "pokemon": {
+            "description": "The encounter form, which can differ from the boss fought.",
             "$ref": "#/components/schemas/LivePokemon"
           },
           "stats": {
+            "description": "The encounter form's base stats.",
             "$ref": "#/components/schemas/RaidStats"
           },
+          "ivFloor": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Verified minimum for each encounter IV, or null when the floor is unknown.",
+            "format": "int32"
+          },
           "normal": {
+            "description": "The unboosted encounter's CP reference.",
             "$ref": "#/components/schemas/RaidCatchLevel"
           },
           "boosted": {
+            "description": "The weather-boosted encounter's CP reference.",
             "$ref": "#/components/schemas/RaidCatchLevel"
           }
         }
@@ -8161,7 +8186,10 @@
             "format": "double"
           },
           "minimumCp": {
-            "type": "integer",
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           },
           "perfectCp": {

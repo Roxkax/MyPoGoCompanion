@@ -83,9 +83,11 @@ function RaidBossPageView({ page, request }: { page: Page; request: Request }) {
   const selected = tabs.find((tab) => location.hash === '#' + tab) ?? 'counters'
   const types = page.pokemon.types.filter(isPokemonType)
   const picks: Picks = {
-    fast: page.moves.find((move) => move.kind === 'Fast' && move.id === params.get('fast'))?.id,
-    charged: page.moves.find((move) => move.kind === 'Charged' && move.id === params.get('charged'))
+    fast: page.estimatedMoves.find((move) => move.kind === 'Fast' && move.id === params.get('fast'))
       ?.id,
+    charged: page.estimatedMoves.find(
+      (move) => move.kind === 'Charged' && move.id === params.get('charged'),
+    )?.id,
   }
   const choose = (kind: keyof Picks, value: string) => {
     if (value) params.set(kind, value)
@@ -98,7 +100,7 @@ function RaidBossPageView({ page, request }: { page: Page; request: Request }) {
   const picker = <BossMovePicker page={page} picks={picks} onPick={choose} />
   const counters = <BestCounters page={page} request={request} picks={picks} />
   const yours = <YourCounters request={request} picks={picks} />
-  const boss = <BossSection moves={page.moves} types={types} />
+  const boss = <BossSection moves={page.estimatedMoves} types={types} />
   const caught = (
     <RaidCatchSection
       caught={page.catch}
@@ -201,13 +203,14 @@ function BossMovePicker({
   const { t } = useTranslation()
   const language = useCurrentLanguage()
   const options = {
-    fast: page.moves.filter((move) => move.kind === 'Fast'),
-    charged: page.moves.filter((move) => move.kind === 'Charged'),
+    fast: page.estimatedMoves.filter((move) => move.kind === 'Fast'),
+    charged: page.estimatedMoves.filter((move) => move.kind === 'Charged'),
   }
   if (options.fast.length === 0 || options.charged.length === 0) return null
   return (
     <fieldset className="raid-boss-picker">
       <legend>{t('raidPage.pickMoves')}</legend>
+      <p className="raid-move-estimate">{t('raidPage.moveEstimate')}</p>
       {(['fast', 'charged'] as const).map((kind) => (
         <label key={kind}>
           {t(`raidPage.${kind}`)}
@@ -251,7 +254,7 @@ function BossSection({ moves, types }: { moves: Move[]; types: PokemonType[] }) 
       <h3>{t('chart.resists')}</h3>
       {renderTypes(resists)}
       <h3>{t('raidPage.moves')}</h3>
-      {moves.length === 0 && <p>{t('raidPage.noMoves')}</p>}
+      <p>{t(moves.length === 0 ? 'raidPage.noMoves' : 'raidPage.moveEstimate')}</p>
       <ul className="raid-boss-moves">
         {moves.map((move) => {
           const type = isPokemonType(move.type) ? move.type : undefined

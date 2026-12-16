@@ -78,11 +78,13 @@ export const en = {
     best: 'Best counters',
     yoursTitle: 'Your counters',
     unavailable: 'This raid boss is unavailable.',
-    pickMoves: 'Pick the boss moves if you know them',
+    pickMoves: 'Estimate counters by boss move',
     fast: 'Fast move',
     charged: 'Charged move',
-    average: 'Not sure (average)',
-    moves: 'Possible moves',
+    average: 'Average of estimates',
+    moves: 'Estimated boss moves',
+    moveEstimate:
+      'These estimates use regular moves from the Pokémon catalogue. The raid rotation does not confirm its moves.',
     noMoves: 'Move data is unavailable.',
     warning: 'Hits {{types}} counters hard',
     resistedMove: '{{types}} counters resist it',
@@ -96,7 +98,7 @@ export const en = {
     explainFormula:
       'The score is the fourth root of damage per second cubed times total damage before fainting. Damage per second has the most weight.',
     explainAverage:
-      'An unknown boss move is averaged over its possible moves. Best counters use level 40 and perfect IVs. Your counters use your saved copies’ levels, IVs and equipped moves. Each list has room for one Mega or Primal.',
+      'Without a move selected, rankings average the estimated moves in that slot. Best counters use level 40 and perfect IVs. Your counters use your saved copies’ levels, IVs and equipped moves. Each list has room for one Mega or Primal.',
     explainShare:
       'Percent of best compares each score with the highest in its list. The model excludes weather, friendship and dodging.',
     signInCopy: 'Sign in to see counters from your collection.',
@@ -110,7 +112,9 @@ export const en = {
     catchForm: 'Encounter after the raid: {{name}}',
     cpNormal: '100% CP (level {{level}})',
     cpBoosted: '100% boosted CP (level {{level}})',
-    floor: 'Lowest CP (10/10/10)',
+    floor: 'Lowest CP ({{iv}}/{{iv}}/{{iv}})',
+    unknownIvFloor:
+      'Shadow raid IV checking is unavailable because the encounter IV floor is unverified.',
     checkCp: 'CP on the catch screen',
     boosted: 'Weather boosted',
     weather: {

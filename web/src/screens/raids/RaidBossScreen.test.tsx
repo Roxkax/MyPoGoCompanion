@@ -3,7 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import { ash } from '../../testing/auth'
 import { currentAddress, renderApp } from '../../testing/app'
-import { ownedRaidCounters, pickedRaidBossPage, raidBossPage } from '../../testing/raidBossPage'
+import {
+  ownedRaidCounters,
+  pickedRaidBossPage,
+  raidBossPage,
+  shadowRaidBossPage,
+} from '../../testing/raidBossPage'
 import { raidRotations } from '../../testing/raidRotations'
 import { raidCatchSpreads } from './raidBoss'
 
@@ -18,6 +23,7 @@ function feeds(page = raidBossPage, owned = ownedRaidCounters) {
     const url = new URL(request.url)
     if (url.pathname === '/freshness') return Response.json({ gameData: fresh, liveData: fresh })
     if (url.pathname === '/raids') return Response.json(raidRotations)
+    if (url.pathname === '/raids/bosses/absol_shadow') return Response.json(shadowRaidBossPage)
     if (url.pathname.endsWith('/owned')) return Response.json(owned)
     if (url.pathname === '/raids/bosses/gengar_mega') {
       return Response.json(url.searchParams.has('charged') ? pickedRaidBossPage : page)
@@ -32,10 +38,16 @@ it('follows the Battle link, re-ranks by move and shows the caught form on phone
   const send = feeds()
   renderApp('/battle')
   const user = userEvent.setup()
-  await user.click(await screen.findByRole('link', { name: 'Mega Gengar', exact: true }, wait))
+  await user.click(await screen.findByRole('link', { name: /^Mega Gengar$/ }, wait))
   expect(currentAddress()).toBe(pagePath)
   const best = await screen.findByRole('region', { name: 'Best counters' }, wait)
   expect(within(best).getAllByRole('listitem')[0]).toHaveTextContent('Lick (Elite TM)')
+  expect(screen.getByText(/rotation does not confirm its moves/)).toBeVisible()
+  expect(
+    within(screen.getByRole('combobox', { name: 'Fast move' })).queryByRole('option', {
+      name: 'Lick',
+    }),
+  ).not.toBeInTheDocument()
   await user.selectOptions(screen.getByRole('combobox', { name: 'Fast move' }), 'SHADOW_CLAW')
   await user.selectOptions(screen.getByRole('combobox', { name: 'Charged move' }), 'FOCUS_BLAST')
   expect(await within(best).findByText(/lasts ~34 s/, {}, wait)).toBeVisible()
@@ -51,10 +63,10 @@ it('follows the Battle link, re-ranks by move and shows the caught form on phone
     }),
   ).toBe(true)
 
-  await user.click(screen.getByRole('link', { name: 'Boss', exact: true }))
+  await user.click(screen.getByRole('link', { name: /^Boss$/ }))
   expect(screen.getByRole('region', { name: 'Boss' })).toHaveTextContent('Focus Blast')
   expect(screen.getByText('Hits Dark counters hard')).toBeVisible()
-  await user.click(screen.getByRole('link', { name: 'Catch', exact: true }))
+  await user.click(screen.getByRole('link', { name: /^Catch$/ }))
   const caught = screen.getByRole('region', { name: 'Catch' })
   expect(caught).toHaveTextContent('Encounter after the raid: Gengar')
   const cp = within(caught).getByRole('textbox')
@@ -100,7 +112,7 @@ it('offers sign-in from Yours without requesting private data', async () => {
 
 it('keeps the boss page usable with sparse raid data and an empty collection', async () => {
   feeds(
-    { ...raidBossPage, catch: null, counters: [], moves: [], event: null },
+    { ...raidBossPage, catch: null, counters: [], estimatedMoves: [], event: null },
     { totalCopies: 0, counters: [] },
   )
   renderApp(pagePath, { layout: 'desktop', user: ash })
@@ -118,12 +130,27 @@ it('keeps the boss page usable with sparse raid data and an empty collection', a
 
 it('returns every matching spread at the raid floor and rejects impossible CP', () => {
   const kyogre = { attack: 270, defense: 228, stamina: 205 }
-  expect(raidCatchSpreads(kyogre, 0.5974, 2320)).toEqual([
+  expect(raidCatchSpreads(kyogre, 0.5974, 2320, 10)).toEqual([
     { attack: 13, defense: 12, stamina: 15 },
     { attack: 13, defense: 13, stamina: 14 },
     { attack: 15, defense: 13, stamina: 11 },
     { attack: 15, defense: 14, stamina: 10 },
   ])
-  expect(raidCatchSpreads(kyogre, 0.5974, 2259)).toEqual([])
-  expect(raidCatchSpreads(kyogre, 0.5974, 2320.5)).toEqual([])
+  expect(raidCatchSpreads(kyogre, 0.5974, 2259, 10)).toEqual([])
+  expect(raidCatchSpreads(kyogre, 0.5974, 2259, 0)).not.toEqual([])
+  expect(raidCatchSpreads(kyogre, 0.5974, 2320.5, 10)).toEqual([])
+})
+
+it('keeps Shadow perfect CPs visible without claiming an encounter floor', async () => {
+  feeds()
+  renderApp('/battle/raids')
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('link', { name: /^Shadow Absol$/ }, wait))
+  await user.click(await screen.findByRole('link', { name: /^Catch$/ }, wait))
+  const caught = screen.getByRole('region', { name: /^Catch$/ })
+  expect(within(caught).getByText('1,443')).toBeVisible()
+  expect(within(caught).getByText('1,805')).toBeVisible()
+  expect(within(caught).getByText(/encounter IV floor is unverified/)).toBeVisible()
+  expect(within(caught).queryByText(/lowest CP/i)).not.toBeInTheDocument()
+  expect(within(caught).queryByRole('textbox')).not.toBeInTheDocument()
 })

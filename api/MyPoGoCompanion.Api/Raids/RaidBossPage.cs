@@ -21,23 +21,38 @@ public sealed record RaidStats(int Attack, int Defense, int Stamina);
 public sealed record RaidOwnedCopy(
     Guid Id, int Cp, decimal Level, RaidStats Ivs, string? Nickname, string? CostumeSprite, bool IsShiny, RaidPageCounter Counter);
 public sealed record RaidOwnedCounters(int TotalCopies, IReadOnlyList<RaidOwnedCopy> Counters);
-public sealed record RaidCatchLevel(int Level, double Multiplier, int MinimumCp, int PerfectCp);
-public sealed record RaidCatch(LivePokemon Pokemon, RaidStats Stats, RaidCatchLevel Normal, RaidCatchLevel Boosted);
+public sealed record RaidCatchLevel(int Level, double Multiplier, int? MinimumCp, int PerfectCp);
+/// <param name="Pokemon">The encounter form, which can differ from the boss fought.</param>
+/// <param name="Stats">The encounter form's base stats.</param>
+/// <param name="IvFloor">Verified minimum for each encounter IV, or null when the floor is unknown.</param>
+/// <param name="Normal">The unboosted encounter's CP reference.</param>
+/// <param name="Boosted">The weather-boosted encounter's CP reference.</param>
+public sealed record RaidCatch(LivePokemon Pokemon, RaidStats Stats, int? IvFloor, RaidCatchLevel Normal, RaidCatchLevel Boosted);
+/// <param name="Id">The selected rotation's ID.</param>
+/// <param name="Pokemon">The fought form.</param>
+/// <param name="Tier">The selected rotation's tier.</param>
+/// <param name="IsShadow">Whether the boss is Shadow.</param>
+/// <param name="ShinyAvailable">Whether a shiny encounter is available.</param>
+/// <param name="Schedule">The rotation's schedule in the player's time zone.</param>
+/// <param name="Event">The rotation's associated event, if available.</param>
+/// <param name="EstimatedMoves">Regular catalogue moves with raid stats, used to estimate the matchup.</param>
+/// <param name="Counters">Best counters against the estimated or selected moves.</param>
+/// <param name="Catch">Encounter form and CP information, when available.</param>
 public sealed record RaidBossPage(
     Guid Id, LivePokemon Pokemon, RaidTier Tier, bool IsShadow, bool ShinyAvailable,
-    LiveSchedule Schedule, LiveEventReference? Event, IReadOnlyList<RaidPageMove> Moves,
+    LiveSchedule Schedule, LiveEventReference? Event, IReadOnlyList<RaidPageMove> EstimatedMoves,
     IReadOnlyList<RaidPageCounter> Counters, RaidCatch? Catch);
 
 internal static class RaidBossPageEndpoints
 {
     private const string ShadowSuffix = "_shadow";
-    private static readonly Ivs _catchFloor = new(10, 10, 10);
+    private const int StandardRaidIvFloor = 10;
 
     public static void MapRaidBossPageEndpoints(this IEndpointRouteBuilder app)
     {
         var raids = app.MapGroup("/raids/bosses/{boss}").WithTags("Raids");
         raids.MapGet("", GetPageAsync).WithName("GetRaidBossPage")
-            .WithSummary("Fought form, raid moves, best counters and catch form for one rotation.")
+            .WithSummary("Fought form, estimated boss moves, best counters and catch form for one rotation.")
             .Produces<RaidBossPage>().ProducesProblem(400).ProducesProblem(404);
         raids.MapGet("/owned", GetOwnedAsync).WithName("GetOwnedRaidCounters")
             .WithSummary("Rank the signed-in player's saved Pokémon against this raid boss.")
@@ -69,7 +84,7 @@ internal static class RaidBossPageEndpoints
         var caught = catchId is null ? null : data.Forms.GetValueOrDefault(catchId);
         return Results.Ok(new RaidBossPage(fought.Id, LiveDataEndpoints.Pokemon(fought.Form), fought.Tier,
             fought.IsShadow, fought.ShinyAvailable, data.Schedule, LiveDataEndpoints.EventReference(fought.Event),
-            [.. data.BossMoves.Select(DescribeMove)], [.. ranked.Select(data.Describe)], Catch(caught, data.Multipliers)));
+            [.. data.EstimatedMoves.Select(DescribeMove)], [.. ranked.Select(data.Describe)], Catch(caught, fought.IsShadow, data.Multipliers)));
     }
 
     private static async Task<IResult> GetOwnedAsync(
@@ -173,13 +188,13 @@ internal static class RaidBossPageEndpoints
         if (fast is not null && !data.Setup.FastMoves.Any(move => move.Id == fast) ||
             charged is not null && !data.Setup.ChargedMoves.Any(move => move.Id == charged))
         {
-            return (null, Results.Problem("Pick a fast or charged move from this boss's moves.", statusCode: 400));
+            return (null, Results.Problem("Pick a fast or charged move from the estimated boss moves.", statusCode: 400));
         }
 
         return (data, null);
     }
 
-    private static RaidCatch? Catch(Form? caught, CpMultipliers? multipliers)
+    private static RaidCatch? Catch(Form? caught, bool shadow, CpMultipliers? multipliers)
     {
         if (caught is null || multipliers is not { MaxLevel: >= 25 })
         {
@@ -187,13 +202,15 @@ internal static class RaidBossPageEndpoints
         }
 
         var stats = Stats(caught);
+        int? floor = shadow ? null : StandardRaidIvFloor;
         RaidCatchLevel At(int level)
         {
             var cpm = multipliers.At(level);
-            return new(level, cpm, Cp.Of(stats, _catchFloor, cpm), Cp.Of(stats, Ivs.Perfect, cpm));
+            int? minimumCp = floor is int iv ? Cp.Of(stats, new Ivs(iv, iv, iv), cpm) : null;
+            return new(level, cpm, minimumCp, Cp.Of(stats, Ivs.Perfect, cpm));
         }
 
-        return new RaidCatch(LiveDataEndpoints.Pokemon(caught), new RaidStats(stats.Attack, stats.Defense, stats.Stamina), At(20), At(25));
+        return new RaidCatch(LiveDataEndpoints.Pokemon(caught), new RaidStats(stats.Attack, stats.Defense, stats.Stamina), floor, At(20), At(25));
     }
 
     private static bool IsMega(Form form) => form.Kind is FormKind.Mega or FormKind.Primal;
@@ -223,7 +240,11 @@ internal static class RaidBossPageEndpoints
             MoveBook = new RaidMoveBook(moves.Values.Where(IsRaidMove)
                 .Select(move => (move.Id, move.Kind == MoveKind.Fast, ToRaidMove(move))));
 
-            BossMoves = [.. pools[rotation.FormId].Select(move => moves[move.MoveId]).Where(IsRaidMove).Where(move => !RaidRanker.ExcludedMoves.Contains(move.Id))];
+            // Rotation data has no boss moveset. The regular catalogue is an estimate and excludes special rewards.
+            EstimatedMoves = [.. pools[rotation.FormId]
+                .Where(entry => entry.Availability == MoveAvailability.Normal)
+                .Select(entry => moves[entry.MoveId])
+                .Where(move => IsRaidMove(move) && !RaidRanker.ExcludedMoves.Contains(move.Id))];
             var tier = rotation.Tier switch
             {
                 RaidTier.OneStar => BossTier.OneStar,
@@ -235,8 +256,8 @@ internal static class RaidBossPageEndpoints
                 _ => throw new InvalidOperationException("Unknown raid tier."),
             };
             Setup = new RaidBossSetup(Entry(rotation.Form, rotation.IsShadow), tier,
-                [.. BossMoves.Where(move => move.Kind == MoveKind.Fast).Select(ToRaidMove)],
-                [.. BossMoves.Where(move => move.Kind == MoveKind.Charged).Select(ToRaidMove)]);
+                [.. EstimatedMoves.Where(move => move.Kind == MoveKind.Fast).Select(ToRaidMove)],
+                [.. EstimatedMoves.Where(move => move.Kind == MoveKind.Charged).Select(ToRaidMove)]);
         }
 
         public RaidBoss Rotation { get; }
@@ -245,7 +266,7 @@ internal static class RaidBossPageEndpoints
         public CpMultipliers? Multipliers { get; }
         public RaidMoveBook MoveBook { get; }
         public RaidBossSetup Setup { get; }
-        public Move[] BossMoves { get; }
+        public Move[] EstimatedMoves { get; }
         public bool CanRank => Setup.FastMoves.Count > 0 && Setup.ChargedMoves.Count > 0;
 
         public PokemonEntry Entry(Form form, bool shadow = false)

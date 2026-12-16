@@ -39,7 +39,6 @@ export function RaidCatchSection({
   const { t } = useTranslation()
   const language = useCurrentLanguage()
   const formats = useFormats()
-  const [input, setInput] = useState('')
   const [boosted, setBoosted] = useState(false)
   if (!caught) {
     return (
@@ -49,20 +48,14 @@ export function RaidCatchSection({
       </Card>
     )
   }
-  const { pokemon, normal, boosted: weather } = caught
+  const { pokemon, ivFloor, normal, boosted: weather } = caught
   const level = boosted ? weather : normal
-  const entered = input.trim()
-  const cp = /^(?:\d+|\d{1,3}(?:[,. \u00a0\u202f]\d{3})+)$/.test(entered)
-    ? Number(entered.replace(/[^0-9]/g, ''))
-    : NaN
   const weatherNames = [
     ...new Set(pokemon.types.filter(isPokemonType).map((type) => weatherByType[type])),
   ]
   const conditions = new Intl.ListFormat(language, { type: 'disjunction' }).format(
     weatherNames.map((weather) => t(`raidPage.weather.${weather}`)),
   )
-  const matches = raidCatchSpreads(caught.stats, level.multiplier, cp)
-  const hundo = matches.some(({ attack, defense, stamina }) => attack + defense + stamina === 45)
 
   return (
     <Card as="section" id="raid-catch" className="raid-panel" aria-label={t('raidPage.catch')}>
@@ -85,11 +78,52 @@ export function RaidCatchSection({
           <dd>{formats.number(weather.perfectCp)}</dd>
           {conditions && <small>{conditions}</small>}
         </div>
-        <div>
-          <dt>{t('raidPage.floor')}</dt>
-          <dd>{formats.number(level.minimumCp)}</dd>
-        </div>
+        {ivFloor !== null && level.minimumCp !== null && (
+          <div>
+            <dt>{t('raidPage.floor', { iv: ivFloor })}</dt>
+            <dd>{formats.number(level.minimumCp)}</dd>
+          </div>
+        )}
       </dl>
+      {ivFloor === null ? (
+        <p>{t('raidPage.unknownIvFloor')}</p>
+      ) : (
+        <RaidIvChecker
+          caught={caught}
+          ivFloor={ivFloor}
+          boosted={boosted}
+          setBoosted={setBoosted}
+        />
+      )}
+    </Card>
+  )
+}
+
+function RaidIvChecker({
+  caught,
+  ivFloor,
+  boosted,
+  setBoosted,
+}: {
+  caught: Schemas['RaidCatch']
+  ivFloor: number
+  boosted: boolean
+  setBoosted: (boosted: boolean) => void
+}) {
+  const { t } = useTranslation()
+  const formats = useFormats()
+  const [input, setInput] = useState('')
+  const { normal, boosted: weather } = caught
+  const level = boosted ? weather : normal
+  const entered = input.trim()
+  const cp = /^(?:\d+|\d{1,3}(?:[,. \u00a0\u202f]\d{3})+)$/.test(entered)
+    ? Number(entered.replace(/[^0-9]/g, ''))
+    : NaN
+  const matches = raidCatchSpreads(caught.stats, level.multiplier, cp, ivFloor)
+  const hundo = matches.some(({ attack, defense, stamina }) => attack + defense + stamina === 45)
+
+  return (
+    <>
       <div className="raid-catch-inputs">
         <label>
           {t('raidPage.checkCp')}
@@ -138,6 +172,6 @@ export function RaidCatchSection({
           )}
         </div>
       )}
-    </Card>
+    </>
   )
 }
