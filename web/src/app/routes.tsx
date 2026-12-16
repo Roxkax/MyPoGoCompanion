@@ -26,6 +26,7 @@ import { MoveScreen } from '../screens/moves/MoveScreen'
 import { MovesScreen } from '../screens/moves/MovesScreen'
 import { PokedexScreen } from '../screens/pokedex/PokedexScreen'
 import { PokemonScreen } from '../screens/pokemon/PokemonScreen'
+import { RaidsScreen } from '../screens/raids/RaidsScreen'
 import { RouteError } from '../screens/RouteError'
 import { SettingsScreen } from '../screens/SettingsScreen'
 import { SignInRoute } from '../screens/SignInRoute'
@@ -108,11 +109,10 @@ export function appRoutes(environment: AppEnvironment): RouteObject[] {
 
     // C. Battle
     { path: 'battle', element: <Navigate to="/battle/raids" replace /> },
-    screen(
-      'battle/raids',
-      tab({ title: 'battle', sections: battle }, soon('raids', 'C1', 'E08-F01 Raid bosses')),
-      { title: 'raids', data: both },
-    ),
+    screen('battle/raids', tab({ title: 'battle', sections: battle }, <RaidsScreen />), {
+      title: 'raids',
+      data: both,
+    }),
     screen(
       'battle/raids/:boss',
       detail(raids, undefined, soon('raidBoss', 'C2', 'E08-F02 Raid boss page')),

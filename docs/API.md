@@ -94,6 +94,14 @@ dotnet test --project tests/MyPoGoCompanion.IntegrationTests -c Release --filter
 
 For optional local owner testing, open Collection in two separate disposable account sessions. Import [the synthetic Collection fixture](../tests/fixtures/poke-genie/v1/collection-list.csv) into the first account. Check the list and open an individual copy and its import report. Open those same links in the second session and verify that the first account's data is absent. Run the integration command above to verify deletion and 5,000-row scale.
 
+## Raid boss rotations
+
+**Battle → Raids** uses `GET /raids` with the device's IANA time zone. Now and Coming up use the API's rotation windows. The Mega filter includes Legendary Mega raids. The Shadow filter selects Shadow bosses across tiers. The selected tier is part of the URL.
+
+Each C1 card shows the fought form's weaknesses and the API's normal and weather-boosted perfect CP for the catch form. Dates are shown in the device's local time. A shared end date appears above the current group when every visible current boss ends together. The event pill opens its calendar event when present. Boss links retain the C2 route for the detailed boss page planned in E08-F02.
+
+To try the Sprint 9 flow locally, open **Battle**, inspect **Now** and **Coming up**, switch between **Mega**, **Shadow**, and **All**, and check each card's weakness, CP, and schedule. Use the Battle switcher to open Tier lists and Teams, then return to Raids. The browser spec uses synthetic rotations so its dates and results stay reproducible. Optional owner QA feedback is tracked in #359.
+
 ## Changing the API
 
 1. Change the endpoint. Describe it as you go: `.WithName("OperationId")` (the operation's name in the document, the docs page and the future mobile clients), `.WithSummary(...)`, `.ProducesProblem(status)` for every error it can answer, XML comments (`<summary>`, `<param>`) on request and response records (they become field descriptions).
