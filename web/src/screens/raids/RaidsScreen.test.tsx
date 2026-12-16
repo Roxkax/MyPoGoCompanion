@@ -29,10 +29,13 @@ it('shows raid card details and follows the existing Battle, boss and event link
   const next = screen.getByRole('region', { name: 'Coming up' })
   const links = within(now).getAllByRole('link')
   expect(links[0]).toHaveTextContent('Mega Gengar')
-  expect(links[0]).toHaveAttribute('href', '/battle/raids/gengar_mega')
+  expect(links[0]).toHaveAttribute(
+    'href',
+    `/battle/raids/gengar_mega?rotation=${raidRotations.now[1]!.id}`,
+  )
   expect(within(now).getByRole('link', { name: 'Shadow Absol' })).toHaveAttribute(
     'href',
-    '/battle/raids/absol_shadow',
+    `/battle/raids/absol_shadow?rotation=${raidRotations.now[0]!.id}`,
   )
   expect(within(now).getByRole('link', { name: 'Halloween event' })).toHaveAttribute(
     'href',
@@ -50,8 +53,8 @@ it('shows raid card details and follows the existing Battle, boss and event link
   ).toBeTruthy()
   const user = userEvent.setup()
   await user.click(links[0]!)
-  expect(currentAddress()).toBe('/battle/raids/gengar_mega')
-  expect(await screen.findByText(/E08-F02 Raid boss page/, {}, wait)).toBeVisible()
+  expect(currentAddress()).toBe(`/battle/raids/gengar_mega?rotation=${raidRotations.now[1]!.id}`)
+  expect(await screen.findByText('This raid boss is unavailable.', {}, wait)).toBeVisible()
 }, 15000)
 
 it('applies deep-linked filters to both sections and restores all tiers', async () => {

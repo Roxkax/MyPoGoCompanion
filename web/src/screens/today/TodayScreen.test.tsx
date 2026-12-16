@@ -69,7 +69,7 @@ describe('Today', () => {
     renderApp('/')
     const raids = within(screen.getByRole('region', { name: 'Raids now' }))
     const tile = await raids.findByRole('link', { name: /Gible/ })
-    expect(tile).toHaveAttribute('href', '/battle/raids/gible_shadow')
+    expect(tile).toHaveAttribute('href', '/battle/raids/gible_shadow?rotation=raid')
     expect(tile).toHaveTextContent('3★')
     expect(tile).toHaveTextContent('Shadow')
     expect(raids.getByRole('img', { name: 'Shiny available' })).toBeInTheDocument()

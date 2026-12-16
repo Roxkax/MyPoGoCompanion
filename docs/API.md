@@ -98,9 +98,20 @@ For optional local owner testing, open Collection in two separate disposable acc
 
 **Battle → Raids** uses `GET /raids` with the device's IANA time zone. Now and Coming up use the API's rotation windows. The Mega filter includes Legendary Mega raids. The Shadow filter selects Shadow bosses across tiers. The selected tier is part of the URL.
 
-Each C1 card shows the fought form's weaknesses and the API's normal and weather-boosted perfect CP for the catch form. Dates are shown in the device's local time. A shared end date appears above the current group when every visible current boss ends together. The event pill opens its calendar event when present. Boss links retain the C2 route for the detailed boss page planned in E08-F02.
+Each C1 card shows the fought form's weaknesses and the API's normal and weather-boosted perfect CP for the catch form. Dates are shown in the device's local time. A shared end date appears above the current group when every visible current boss ends together. The event pill opens its calendar event when present. Boss links open C2 with the exact rotation ID, so a boss in two rotations keeps its selected tier and schedule.
 
 To try the Sprint 9 flow locally, open **Battle**, inspect **Now** and **Coming up**, switch between **Mega**, **Shadow**, and **All**, and check each card's weakness, CP, and schedule. Use the Battle switcher to open Tier lists and Teams, then return to Raids. The browser spec uses synthetic rotations so its dates and results stay reproducible. Optional owner QA feedback is tracked in #359.
+
+## Raid boss page
+
+**Battle → Raids → a boss** opens C2. On phone, use **Counters**, **Yours**, **Boss** and **Catch**. On desktop, best counters are on the left, with your counters, the boss and the catch checker on the right.
+
+- `GET /raids/bosses/{boss}` uses the fought form and tier for ranking and applies the same encounter-form mapping as C1 for catch CP. The path is the form ID with `_shadow` for a Shadow raid. An optional `rotation` selects the exact published rotation. Form-only links select an active rotation first, followed by the nearest upcoming rotation or most recent past rotation. `timeZone` controls local schedule times.
+- `fast` and `charged` are optional IDs from `estimatedMoves`. The rotation feed has no confirmed boss move list. The estimate uses regular catalogue moves with raid stats and averages them for each omitted slot. Elite TM and Legacy moves are excluded from the boss estimate and remain available on attacker movesets.
+- `GET /raids/bosses/{boss}/owned` accepts the same parameters and reads only the signed-in account's saved copies. It uses each copy's saved level, IVs, fast move and best equipped charged move for the selected matchup. Unlocked Mega and Primal options compete for one slot, and a copy appears once even when it can Mega Evolve. Separate copies of the same form can both appear. Rows with insufficient move or level data are excluded from the ranking.
+- Catch uses level 20 and weather-boosted level 25. For standard raids the API provides a 10/10/10 floor, and the checker uses that floor to find every matching spread at the selected level. Shadow raids retain both perfect CPs. Their IV checker is unavailable while the encounter IV floor is unverified. Combat uses the fought form even when the encounter uses a different form.
+
+For optional owner review (#371), open a Mega rotation from Battle. Under **Boss**, verify the move warnings and weaknesses. Pick fast and charged attacks in **Counters** and check that the ranking and survival times respond. Under **Yours**, sign into a disposable test account and import a synthetic fixture with known levels, IVs and moves. Compare the saved moves and score ordering, including two copies of the same form and a Mega-ready copy. Under **Catch**, check the encounter form, its normal and boosted perfect CP, and an entered CP below the displayed floor. Run the browser spec `tests/ui/specs/raid-boss-page.spec.ts` for the four local phone and desktop light/dark combinations.
 
 ## Changing the API
 

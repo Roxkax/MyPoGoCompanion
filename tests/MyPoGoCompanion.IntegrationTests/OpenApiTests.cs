@@ -251,6 +251,13 @@ public sealed partial class OpenApiTests(PostgresFixture postgres)
         await using var withSample = new ApiFactory(seeded);
         using var sampleClient = withSample.CreateClient();
         await Call(sampleClient, HttpMethod.Get, "/raids?timeZone=Europe%2FLisbon");
+        await Call(sampleClient, HttpMethod.Get, "/raids/bosses/gengar_mega");
+        await Call(sampleClient, HttpMethod.Get, "/raids/bosses/gengar_mega?fast=invalid");
+        await Call(sampleClient, HttpMethod.Get, "/raids/bosses/does-not-exist");
+        await Call(sampleClient, HttpMethod.Get, "/raids/bosses/gengar_mega/owned");
+        await Call(sampleClient, HttpMethod.Get, "/raids/bosses/gengar_mega/owned", token: owner.AccessToken);
+        await Call(sampleClient, HttpMethod.Get, "/raids/bosses/gengar_mega/owned?charged=invalid", token: owner.AccessToken);
+        await Call(sampleClient, HttpMethod.Get, "/raids/bosses/does-not-exist/owned", token: owner.AccessToken);
         await Call(sampleClient, HttpMethod.Get, "/max-battles");
         await Call(sampleClient, HttpMethod.Get, "/events?days=14");
         await Call(sampleClient, HttpMethod.Get, "/events?days=0");

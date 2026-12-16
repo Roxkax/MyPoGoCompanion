@@ -66,13 +66,17 @@ public static class RaidFormula
 
     /// <summary>The attacker's battle stats at <paramref name="cpm"/> with <paramref name="iv"/> in every stat.</summary>
     public static BattleStats Stats(PokemonEntry pokemon, double cpm, int iv = Iv)
+        => Stats(pokemon, cpm, new Ivs(iv, iv, iv));
+
+    /// <summary>The attacker's battle stats for a specific owned copy.</summary>
+    public static BattleStats Stats(PokemonEntry pokemon, double cpm, Ivs ivs)
     {
         ArgumentNullException.ThrowIfNull(pokemon);
         var b = pokemon.Stats;
         return new BattleStats(
-            (b.Attack + iv) * cpm * (pokemon.IsShadow ? ShadowAttack : 1),
-            (b.Defense + iv) * cpm * (pokemon.IsShadow ? ShadowDefense : 1),
-            (int)Math.Floor((b.Stamina + iv) * cpm));
+            (b.Attack + ivs.Attack) * cpm * (pokemon.IsShadow ? ShadowAttack : 1),
+            (b.Defense + ivs.Defense) * cpm * (pokemon.IsShadow ? ShadowDefense : 1),
+            (int)Math.Floor((b.Stamina + ivs.Stamina) * cpm));
     }
 
     /// <summary>Same-type and Mega bonuses of a move type for this attacker (no type effectiveness).</summary>

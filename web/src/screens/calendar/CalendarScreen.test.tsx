@@ -44,7 +44,7 @@ it('keeps rotations visible during a feed failure and retries localized event de
   const retry = await screen.findByRole('button', { name: 'Tentar de novo' })
   expect(screen.getByRole('link', { name: /Sombroso/ })).toHaveAttribute(
     'href',
-    '/battle/raids/gible_shadow',
+    '/battle/raids/gible_shadow?rotation=boss',
   )
   expect(screen.getByRole('link', { name: /6★/ })).toHaveAttribute(
     'href',

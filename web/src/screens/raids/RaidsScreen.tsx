@@ -1,3 +1,4 @@
+import { raidBossLink } from './raidBoss'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { $api, type Schemas } from '../../api/client'
@@ -131,7 +132,6 @@ function RaidCard({
     .filter(({ power }) => power > 0)
     .sort((left, right) => right.power - left.power)
   const bossName = boss.isShadow ? t('pokemon.shadowOf', { name }) : name
-  const slug = encodeURIComponent(pokemon.formId + (boss.isShadow ? '_shadow' : ''))
   return (
     <li className="raid-card">
       <div className="raid-badges">
@@ -151,7 +151,7 @@ function RaidCard({
       <div className="raid-identity">
         <SpriteBox src={pictureSources(pokemon)} alt="" size={56} />
         <div>
-          <Link className="raid-name" to={`/battle/raids/${slug}`}>
+          <Link className="raid-name" to={raidBossLink(boss)}>
             {bossName}
           </Link>
           <div className="raid-types">
