@@ -58,7 +58,11 @@ describe('App', () => {
   })
 
   it('on /auth/callback: finishes signing in and goes back to the page', async () => {
-    writePendingSignIn({ state: 'abc', verifier: 'v'.repeat(64), returnTo: '/battle/raids?tier=5' })
+    writePendingSignIn({
+      state: 'abc',
+      verifier: 'v'.repeat(64),
+      returnTo: '/battle/raids?tier=FiveStar',
+    })
     const refresh = vi.fn(() => Response.json(sessionFor()))
     vi.stubGlobal(
       'fetch',
@@ -71,8 +75,8 @@ describe('App', () => {
 
     renderApp('/auth/callback?code=c&state=abc')
 
-    expect(await screen.findByRole('heading', { name: 'Raid bosses' })).toBeInTheDocument()
-    expect(currentAddress()).toBe('/battle/raids?tier=5')
+    expect(await screen.findByRole('button', { name: '5★', pressed: true })).toBeInTheDocument()
+    expect(currentAddress()).toBe('/battle/raids?tier=FiveStar')
     expect(screen.getByRole('button', { name: 'Account: Ash' })).toBeInTheDocument()
     expect(refresh).not.toHaveBeenCalled()
   })

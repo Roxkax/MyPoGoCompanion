@@ -1,0 +1,97 @@
+.raid-screen,
+.raid-section {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.raid-choices,
+.raid-section > header,
+.raid-badges,
+.raid-identity,
+.raid-types,
+.raid-weakness,
+.raid-schedule,
+.raid-cp {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.raid-choices .button {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+
+.raid-choices .button[aria-pressed='true'] {
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.raid-section > header {
+  justify-content: space-between;
+}
+
+.raid-section h2,
+.raid-section p {
+  margin: 0;
+}
+
+.raid-cards {
+  display: grid;
+  gap: 0.75rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.raid-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: var(--surface);
+}
+
+.raid-name {
+  color: var(--text);
+  font-weight: 800;
+}
+
+.raid-shiny {
+  color: var(--shiny);
+  font-size: 1.2rem;
+}
+
+.raid-schedule,
+.raid-section time {
+  color: var(--text-2);
+  font-size: 0.88rem;
+}
+
+.raid-event {
+  background: var(--accent-soft);
+  color: var(--accent);
+  padding: 0.2rem 0.45rem;
+  border-radius: 0.65rem;
+  font-weight: 700;
+}
+
+.raid-cp {
+  margin-top: auto;
+  width: 100%;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+
+@media (min-width: 900px) {
+  .raid-cards {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  }
+}

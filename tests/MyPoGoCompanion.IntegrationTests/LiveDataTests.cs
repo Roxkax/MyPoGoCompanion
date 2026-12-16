@@ -52,7 +52,13 @@ public sealed class LiveDataTests(PostgresFixture postgres)
         var gengar = Assert.Single(utcRaids.Now, boss => boss.Pokemon.FormId == "gengar_mega");
         Assert.Equal(("Mega Gengar", "gengar", 1644, 2055, "Halloween event"),
             (gengar.Pokemon.NameEn, gengar.CatchFormId, gengar.PerfectCp, gengar.WeatherBoostedPerfectCp, gengar.Event?.NameEn));
-        Assert.Contains(utcRaids.Now, boss => boss.Pokemon.FormId == "absol" && boss.IsShadow);
+        var shadow = Assert.Single(utcRaids.Now, boss => boss.Pokemon.FormId == "absol");
+        Assert.True(shadow.IsShadow);
+        Assert.Equal(RaidTier.ThreeStar, shadow.Tier);
+        Assert.Equal(["dark"], shadow.Pokemon.Types);
+        Assert.Equal(["ghost", "poison"], gengar.Pokemon.Types);
+        Assert.NotEqual(kyogre.Schedule.EndsAt, gengar.Schedule.EndsAt);
+        Assert.NotNull(gengar.Event?.Id);
         Assert.Equal(["gible", "chandelure_mega", "groudon"], utcRaids.Next.Select(boss => boss.Pokemon.FormId));
 
         var max = await GetAsync<MaxBattleRotations>(client, "/max-battles");

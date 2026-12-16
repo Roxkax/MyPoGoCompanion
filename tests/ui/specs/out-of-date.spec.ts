@@ -46,7 +46,7 @@ test('the real API says how fresh the data is, and the app agrees', async ({ pag
     expect(body![kind]!.limitDays).toBeGreaterThan(0)
   }
   const expected = [body!.liveData!.outOfDate, body!.gameData!.outOfDate].filter(Boolean).length
-  await expect(page.getByRole('main')).toContainText('Raid')
+  await expect(page.getByRole('region', { name: 'Now', exact: true })).toBeVisible()
   await expect(warnings(page)).toHaveCount(expected)
 })
 

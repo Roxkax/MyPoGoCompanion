@@ -69,6 +69,17 @@ export const en = {
     Season: 'Season',
     Special: 'Event',
   },
+  raids: {
+    filter: 'Raid tier',
+    upcoming: 'Coming up',
+    noNow: 'No current raid bosses for this tier.',
+    noUpcoming: 'No upcoming raid bosses for this tier.',
+    weakTo: 'Weak to',
+    from: 'From {{when}}',
+    unknownEnd: 'End date unannounced',
+    perfectCp: '100% CP',
+    boosted: '{{cp}} boosted',
+  },
   today: {
     raids: 'Raids now',
     allBosses: 'All raid bosses',

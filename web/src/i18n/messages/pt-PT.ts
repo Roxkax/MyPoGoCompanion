@@ -75,6 +75,17 @@ export const ptPT: Messages<typeof en> = {
     Season: 'Temporada',
     Special: 'Evento',
   },
+  raids: {
+    filter: 'Nível da incursão',
+    upcoming: 'Em breve',
+    noNow: 'Sem chefes de incursão atuais neste nível.',
+    noUpcoming: 'Sem chefes de incursão previstos neste nível.',
+    weakTo: 'Fraco contra',
+    from: 'A partir de {{when}}',
+    unknownEnd: 'Fim por anunciar',
+    perfectCp: 'PC a 100%',
+    boosted: '{{cp}} com bónus',
+  },
   today: {
     raids: 'Reides agora',
     allBosses: 'Todos os chefes de reide',
