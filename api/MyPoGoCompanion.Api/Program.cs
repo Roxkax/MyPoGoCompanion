@@ -57,6 +57,7 @@ app.MapHealthEndpoints();
 app.MapAuthEndpoints();
 app.MapAccountEndpoints();
 app.MapCollectionImportEndpoints();
+app.MapCollectionListEndpoints();
 app.MapUserRoleEndpoints();
 app.MapRunNowEndpoints();
 app.MapAiBudgetEndpoints();

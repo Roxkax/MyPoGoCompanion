@@ -86,6 +86,7 @@ internal sealed class GenieMatcher(IEnumerable<Form> forms, IEnumerable<Costume>
             IsShiny = row.Shiny,
             IsLucky = row.Lucky,
             IsFavourite = row.Favourite,
+            MegaReady = row.MegaReady,
             Gender = row.Gender,
             CaughtOn = row.CaughtOn,
         }, null);

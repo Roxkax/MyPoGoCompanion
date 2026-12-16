@@ -66,6 +66,9 @@ public class CollectionPokemon
 
     public bool IsFavourite { get; set; }
 
+    /// <summary>The export reports an unlocked Mega level for this copy.</summary>
+    public bool MegaReady { get; set; }
+
     /// <summary><c>male</c>, <c>female</c> or null (genderless or unknown).</summary>
     public string? Gender { get; set; }
 

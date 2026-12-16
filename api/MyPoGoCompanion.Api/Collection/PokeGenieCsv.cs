@@ -19,7 +19,7 @@ internal enum ImportIssue
 internal sealed record GeniePokemon(
     int Dex, string? Form, string? Costume, int Cp, int Attack, int Defense, int Stamina,
     decimal Level, string? FastMove, string? ChargedMove, string? SecondChargedMove, Alignment Alignment,
-    bool Shiny, bool Lucky, bool Favourite, string? Gender, DateOnly? CaughtOn, string? Nickname);
+    bool Shiny, bool Lucky, bool Favourite, string? Gender, DateOnly? CaughtOn, string? Nickname, bool MegaReady = false);
 
 internal sealed record GenieRow(int Number, string Name, string? Form, int? Cp, GeniePokemon? Pokemon, ImportIssue? Issue);
 
@@ -151,7 +151,8 @@ internal sealed class PokeGenieCsv : IDisposable
         {
             Pokemon = new(dex.Value, form, costume, cp.Value, atk!.Value, def!.Value, sta!.Value,
                 min.Value, Field("Quick Move"), Field("Charge Move"), Field("Charge Move 2"), alignment.Value,
-                shiny.Value, lucky.Value, favourite.Value, gender, date, ShortText(Field("Nickname"))),
+                shiny.Value, lucky.Value, favourite.Value, gender, date, ShortText(Field("Nickname")),
+                WholeNumber(Field("Mega Level")) is >= 1 and <= 3),
             Issue = null,
         };
     }
